@@ -45,6 +45,7 @@
 #endif
 #include <gui/widget/icons.h>
 #include <driver/screen_max.h>
+#include <driver/record.h>
 #include <system/debug.h>
 #include <system/flashtool.h>
 #include <system/helpers.h>
@@ -95,7 +96,7 @@ int CSoftwareUpdate::showSoftwareUpdate()
 	}
 #endif
 
-	bool allow_update = true;//!CRecordManager::getInstance()->RecordingStatus();
+	bool allow_update = !CRecordManager::getInstance()->RecordingStatus();
 
 	CFlashUpdate flash;
 	flash.enableNotify(false);
