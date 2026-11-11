@@ -1319,8 +1319,18 @@ CRecordManager::CRecordManager()
 	warn_display = true;
 }
 
-CRecordManager::~CRecordManager()
+bool CRecordManager::Shutdown()
 {
+	bool locked = false;
+	for (int i = 0; i < 200 && !locked; i++) {
+		locked = mutex.trylock() == 0;
+		if (!locked)
+			usleep(10 * 1000);
+	}
+	if (!locked) {
+		printf("[recordmanager] %s: the lock stays taken, the recordings are left as they are\n", __func__);
+		return false;
+	}
 	/* Neutrino ends: the recordings stop, their timers do not, so that
 	   timerd takes up a planned one again at the next start */
 	for(recmap_iterator_t it = recmap.begin(); it != recmap.end(); it++) {
@@ -1340,9 +1350,8 @@ CRecordManager::~CRecordManager()
 	}
 	nextmap.clear();
 	durations.clear();
-	sm.lock();
-	manager = NULL;
-	sm.unlock();
+	mutex.unlock();
+	return true;
 }
 
 CRecordManager * CRecordManager::getInstance()
