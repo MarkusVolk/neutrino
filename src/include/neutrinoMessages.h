@@ -54,6 +54,7 @@ struct NeutrinoMessages
 		SHOW_INFOBAR				= CRCInput::RC_Messages + 2,
 		AVINPUT_ON				= CRCInput::RC_Messages + 3,
 		AVINPUT_OFF				= CRCInput::RC_Messages + 4,
+		// data: 0, or the libstb-hal CEC sleep event where the television asked
 		STANDBY_ON				= CRCInput::RC_Messages + 5,
 		STANDBY_OFF				= CRCInput::RC_Messages + 6,
 		STANDBY_TOGGLE				= CRCInput::RC_Messages + 7,
@@ -135,6 +136,7 @@ struct NeutrinoMessages
 		EVT_CA_MESSAGE				= CRCInput::RC_Events + 60, /* data = CA_MESSAGE pointer */
 		EVT_SUBT_MESSAGE			= CRCInput::RC_Events + 61, /* data = subtitles pointer */
 		EVT_AUTO_SET_VIDEOSYSTEM		= CRCInput::RC_Events + 62, /* data = new video system */
+		EVT_HDMI_CEC_REQUEST			= CRCInput::RC_Events + 63, /* data = what the television asks, a libstb-hal CEC event */
 
 		/* sectionsd */
 

@@ -1477,9 +1477,11 @@ menu.hint_buildinfo Informácie o kompiléroch, kompilácii, jadre
 menu.hint_ca_init Konfigurácia hardvéru CA-systému\n CA-modulu a čítačiek
 menu.hint_cache_txt Spustenie vyrovnávacej pamäte teletextu po prepnutí kanálu
 menu.hint_cec_mode CEC režim
+menu.hint_cec_sleep Prijímač prejde do pohotovostného režimu, keď sa TV prepne na iný vstup alebo sa vypne
 menu.hint_cec_standby Ovládanie externými CEC príkazmi v pohotovostnom režime
 menu.hint_cec_view_on Ovládanie externými CEC príkazmi pri sledovaní TV
 menu.hint_cec_volume Stlačením tlačidiel hlasitosti nastavíte hlasitosť pripojeného zvukového zariadenia
+menu.hint_cec_wakeup Prijímač sa zobudí, keď sa TV prepne na jeho vstup alebo sa stlačí tlačidlo napájania TV
 menu.hint_channellist_additional Zobrazenie doplnkových informácií\nv hlavnom okne
 menu.hint_channellist_enablesdt Povolí dynamické aktualizácie kanálov počas prevádzky
 menu.hint_channellist_epg_align Zarovnanie EPG udalostí
@@ -3167,12 +3169,14 @@ videomenu.hdmi_cec_mode Režim HDMI-CEC
 videomenu.hdmi_cec_mode_off vyp
 videomenu.hdmi_cec_mode_recorder ako DVB-S/DVB-C rekordér
 videomenu.hdmi_cec_mode_tuner ako DVB-S/DVB-C prijímač
+videomenu.hdmi_cec_sleep Pohotovostný režim pri zmene vstupu TV
 videomenu.hdmi_cec_standby Použiť CEC v pohotovostnom režime
 videomenu.hdmi_cec_view_on Použiť CEC pri sledovaní TV
 videomenu.hdmi_cec_vol_audiosystem Zvuková aparatúra
 videomenu.hdmi_cec_vol_off vyp
 videomenu.hdmi_cec_vol_tv TV
 videomenu.hdmi_cec_volume Použiť CEC ovládanie hlasitosti
+videomenu.hdmi_cec_wakeup Zobudenie pri voľbe vstupu na TV
 videomenu.hdmi_colorimetry Profil farby
 videomenu.hdmi_colorimetry_auto automaticky
 videomenu.hdmi_colorimetry_bt2020cl BT 2020 CL

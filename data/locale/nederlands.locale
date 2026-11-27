@@ -1477,9 +1477,11 @@ menu.hint_buildinfo info about compilers, compiler flags, kernel
 menu.hint_ca_init Configuratie van CA-systeemhardware, CA-module en kaartsleuven
 menu.hint_cache_txt Start teletekst gegevens tijdelijk opslaan (cache) na het schakelen van kanalen.
 menu.hint_cec_mode CEC-modus
+menu.hint_cec_sleep De box gaat in standby als de tv naar een andere ingang schakelt of uitgaat
 menu.hint_cec_standby CEC standby
 menu.hint_cec_view_on CEC view ingeschakeld
 menu.hint_cec_volume De volumetoetsen regelen het volume van het aangesloten audioapparaat
+menu.hint_cec_wakeup De box wordt wakker als de tv naar zijn ingang schakelt of de aan/uit-toets van de tv wordt ingedrukt
 menu.hint_channellist_additional Extra informatie weergeven in hoofdvenster
 menu.hint_channellist_enablesdt Dynamische zenderupdates tijdens gebruik inschakelen
 menu.hint_channellist_epg_align EPG evenement uitlijnen
@@ -3167,12 +3169,14 @@ videomenu.hdmi_cec_mode Gebruik ontvanger
 videomenu.hdmi_cec_mode_off nee
 videomenu.hdmi_cec_mode_recorder als satelliet / kabel PVR
 videomenu.hdmi_cec_mode_tuner als satelliet / kabel ontvanger
+videomenu.hdmi_cec_sleep Standby bij wisselen van tv-ingang
 videomenu.hdmi_cec_standby CEC standby inschakelen
 videomenu.hdmi_cec_view_on CEC View inschakelen
 videomenu.hdmi_cec_vol_audiosystem Audiosysteem
 videomenu.hdmi_cec_vol_off uit
 videomenu.hdmi_cec_vol_tv TV
 videomenu.hdmi_cec_volume CEC-volumeregeling
+videomenu.hdmi_cec_wakeup Ontwaken bij kiezen van tv-ingang
 videomenu.hdmi_colorimetry Kleurprofiel
 videomenu.hdmi_colorimetry_auto auto
 videomenu.hdmi_colorimetry_bt2020cl BT 2020 CL

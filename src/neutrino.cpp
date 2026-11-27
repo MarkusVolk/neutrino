@@ -596,6 +596,8 @@ int CNeutrinoApp::loadSetup(const char *fname)
 	g_settings.hdmi_cec_mode = configfile.getInt32("hdmi_cec_mode", g_info.hw_caps->can_cec ? VIDEO_HDMI_CEC_MODE_TUNER : VIDEO_HDMI_CEC_MODE_OFF);
 	g_settings.hdmi_cec_view_on = configfile.getInt32("hdmi_cec_view_on", g_info.hw_caps->can_cec ? 1 : 0);
 	g_settings.hdmi_cec_standby = configfile.getInt32("hdmi_cec_standby", g_info.hw_caps->can_cec ? 1 : 0);
+	g_settings.hdmi_cec_wakeup = configfile.getInt32("hdmi_cec_wakeup", 0);
+	g_settings.hdmi_cec_sleep = configfile.getInt32("hdmi_cec_sleep", 0);
 	g_settings.hdmi_cec_volume = configfile.getInt32("hdmi_cec_volume", 0);
 
 	// volume
@@ -1749,6 +1751,8 @@ void CNeutrinoApp::saveSetup(const char *fname)
 	configfile.setInt32("hdmi_cec_mode", g_settings.hdmi_cec_mode);
 	configfile.setInt32("hdmi_cec_view_on", g_settings.hdmi_cec_view_on);
 	configfile.setInt32("hdmi_cec_standby", g_settings.hdmi_cec_standby);
+	configfile.setInt32("hdmi_cec_wakeup", g_settings.hdmi_cec_wakeup);
+	configfile.setInt32("hdmi_cec_sleep", g_settings.hdmi_cec_sleep);
 	configfile.setInt32("hdmi_cec_volume", g_settings.hdmi_cec_volume);
 
 	// volume
@@ -3204,6 +3208,54 @@ bool is_wakeup()
 /* defined together with the other exit-action helpers just above ExitRun() */
 static void clear_exit_action(void);
 
+#if !HAVE_CST_HARDWARE
+/* What the television asks of the box over CEC. Called on the CEC thread, so it
+   only hands the event to the main loop, which changes the CEC settings. */
+static void cecEvent(int event)
+{
+	g_RCInput->postMsg(NeutrinoMessages::EVT_HDMI_CEC_REQUEST, (neutrino_msg_data_t) event);
+}
+
+/* A request may have waited, and the television may have switched back to the
+   box, gone to standby or come on since. */
+static bool cecRequestHolds(int event)
+{
+	if (videoDecoder->IsCECEventCurrent(event))
+		return true;
+	printf("[neutrino] CEC: the television's request (event %d) no longer holds\n", event);
+	return false;
+}
+
+/* Asked when the request comes and again when the standby it posted comes,
+   which may have waited as well. */
+static bool cecSleepFollowed()
+{
+	return g_settings.hdmi_cec_mode != VIDEO_HDMI_CEC_MODE_OFF && g_settings.hdmi_cec_sleep
+		&& cecRequestHolds(VIDEO_HDMI_CEC_EVENT_SLEEP);
+}
+
+/* Standby changes the way the remote's power key makes it, CEC included;
+   libstb-hal leaves a television on that shows another source. */
+static int cecRequest(int event)
+{
+	if (event == VIDEO_HDMI_CEC_EVENT_SLEEP)
+	{
+		if (cecSleepFollowed())
+		{
+			printf("[neutrino] CEC: the television switched away or went to standby, going to standby\n");
+			g_RCInput->postMsg(NeutrinoMessages::STANDBY_ON, (neutrino_msg_data_t) event);
+			return messages_return::cancel_all | messages_return::handled;
+		}
+	}
+	else if (g_settings.hdmi_cec_mode != VIDEO_HDMI_CEC_MODE_OFF && g_settings.hdmi_cec_wakeup && cecRequestHolds(event))
+	{
+		printf("[neutrino] CEC: the television asks to wake up (event %d)\n", event);
+		g_RCInput->postMsg(NeutrinoMessages::STANDBY_OFF, 0);
+	}
+	return messages_return::handled;
+}
+#endif
+
 int CNeutrinoApp::run(int argc, char **argv)
 {
 	/* Drop any action file left over from a previous crashed run, so no stale
@@ -3365,6 +3417,10 @@ TIMER_START();
 	timer_wakeup = (is_wakeup() && g_settings.shutdown_timer_record_type);
 	g_settings.shutdown_timer_record_type = false;
 
+#if !HAVE_CST_HARDWARE
+	// before the CEC link starts: just below, or on leaving the standby of a timer wakeup
+	videoDecoder->SetCECEventCallback(cecEvent);
+#endif
 	init_cec_setting = true;
 	if(!(timer_wakeup && g_settings.hdmi_cec_mode))
 	{
@@ -5213,6 +5269,10 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		return messages_return::handled;
 	}
 	else if( msg == NeutrinoMessages::STANDBY_ON ) {
+#if !HAVE_CST_HARDWARE
+		if (data == (neutrino_msg_data_t) VIDEO_HDMI_CEC_EVENT_SLEEP && !cecSleepFollowed())
+			return messages_return::handled;
+#endif
 		if( mode != NeutrinoModes::mode_standby ) {
 			standbyMode( true );
 		}
@@ -5445,6 +5505,11 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 
 		return messages_return::handled;
 	}
+#if !HAVE_CST_HARDWARE
+	else if (msg == NeutrinoMessages::EVT_HDMI_CEC_REQUEST) {
+		return cecRequest((int) data);
+	}
+#endif
 	else if (msg == NeutrinoMessages::EVT_SET_MUTE) {
 		g_audioMute->AudioMute((int)data, true);
 		return messages_return::handled;
@@ -5562,6 +5627,10 @@ void CNeutrinoApp::ExitRun(int exit_code, bool ask)
 		return;
 
 	shutdown_in_progress = 1;
+#if !HAVE_CST_HARDWARE
+	/* its thread must not reach g_RCInput, which goes below */
+	videoDecoder->SetCECEventCallback(NULL);
+#endif
 
 	/* What waited for a string input is taken up now, while the daemons it
 	   may have to reach are up: this can run inside such an input and does
@@ -6566,6 +6635,10 @@ int CNeutrinoApp::exec(CMenuTarget* parent, const std::string & actionKey)
 
 			/* a signal from here on finds the teardown running, as in ExitRun() */
 			shutdown_in_progress = 1;
+#if !HAVE_CST_HARDWARE
+			/* its thread must not reach g_RCInput, which goes below */
+			videoDecoder->SetCECEventCallback(NULL);
+#endif
 
 			/* this is an ugly mess :-( */
 			delete g_RCInput;
