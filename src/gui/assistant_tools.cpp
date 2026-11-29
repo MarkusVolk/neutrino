@@ -38,6 +38,7 @@
 #include <gui/widget/remote_ui.h>
 #include <gui/plugins.h>
 #include <gui/rc_lock.h>
+#include <gui/timerlist.h>
 #include <gui/widget/progresswindow.h>
 #include <system/helpers.h>
 #include <system/main_call.h>
@@ -847,10 +848,10 @@ static bool timer_add(const Json::Value &input, std::string &result)
 			CEitManager::getInstance()->getEventsServiceKey(channel->getEpgID(), events);
 			for (size_t i = 0; i < events.size(); i++)
 			{
-				if (events[i].startTime != start)
+				if (events[i].startTime / 60 != start / 60)
 					continue;
 				event_id = events[i].eventID;
-				event_start = start;
+				event_start = start = events[i].startTime;
 				event_stop = start + events[i].duration;
 				event_title = events[i].description;
 				break;
@@ -868,10 +869,15 @@ static bool timer_add(const Json::Value &input, std::string &result)
 			result = tr(LOCALE_ASSISTANT_TOOL_RECORD_TIMES);
 			return false;
 		}
+		if (!timerConflicts(start, stop, channel->getChannelID()).empty())
+		{
+			result = tr(LOCALE_ASSISTANT_TOOL_CONFLICT);
+			return false;
+		}
 		time_t announce = start - (ANNOUNCETIME + 120);
 		id = g_Timerd->addRecordTimerEvent(channel->getChannelID(), start, stop, event_id, event_start, announce,
 						   TIMERD_APIDS_CONF, true, event_id && announce > now,
-						   g_settings.network_nfs_recordingdir, false);
+						   g_settings.network_nfs_recordingdir, true);
 		if (id == -1)
 		{
 			result = tr(LOCALE_ASSISTANT_TOOL_CONFLICT);
