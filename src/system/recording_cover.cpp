@@ -800,15 +800,15 @@ void fetch(const recording_cover::job &j)
 	}
 	std::string picture;
 	/* the episode of the series TMDB found, before or after its name */
-	std::string series, episode;
-	if (tmdb && found.type == "tv" && j.title.size() > found.name.size()) {
+	std::string series, episode, title = recordings::without_part(j.title);
+	if (tmdb && found.type == "tv" && title.size() > found.name.size()) {
 		series = found.name;
-		bool first = j.title.compare(0, found.name.size(), found.name) == 0;
-		bool last = !first && j.title.compare(j.title.size() - found.name.size(), found.name.size(), found.name) == 0;
+		bool first = title.compare(0, found.name.size(), found.name) == 0;
+		bool last = !first && title.compare(title.size() - found.name.size(), found.name.size(), found.name) == 0;
 		if (first)
-			episode = j.title.substr(found.name.size());
+			episode = title.substr(found.name.size());
 		else if (last)
-			episode = j.title.substr(0, j.title.size() - found.name.size());
+			episode = title.substr(0, title.size() - found.name.size());
 		for (bool cut = true; cut && !episode.empty();) {
 			size_t at = first ? 0 : episode.size() - 1;
 			cut = episode[at] == ' ' || episode[at] == ':' || episode[at] == '-';
@@ -820,16 +820,16 @@ void fetch(const recording_cover::job &j)
 			}
 		}
 	}
-	size_t colon = j.title.find(": ");
+	size_t colon = title.find(": ");
 	if (episode.empty() && colon != std::string::npos && colon >= 3) {
-		series = j.title.substr(0, colon);
-		episode = j.title.substr(colon + 2);
+		series = title.substr(0, colon);
+		episode = title.substr(colon + 2);
 	}
 	if (channelWord(j.channel, ardWord)) {
 		/* from an ARD channel: the poster of this film on a start or
 		   rubric page of the library, else on the page of its series,
 		   before the poster of the series */
-		if (ardRubricPicture(recordings::without_part(j.title), picture) || (!episode.empty() && ardRubricPicture(episode, picture))) {
+		if (ardRubricPicture(title, picture) || (!episode.empty() && ardRubricPicture(episode, picture))) {
 			unlink(tmp.c_str());
 			if (downloadUrl(picture, tmp, AGENT, 30) && usable(tmp) && asJpeg(tmp))
 				source = "ARD rubric";
