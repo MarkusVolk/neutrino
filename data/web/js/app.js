@@ -1006,7 +1006,7 @@ async function viewRecordings(main) {
 			const name = r.series;
 			if (r.documentary)
 				docs.push(r);
-			else if (name) {
+			else if (name && r.genre_class !== 2) {
 				if (!series.has(name))
 					series.set(name, []);
 				series.get(name).push(r);

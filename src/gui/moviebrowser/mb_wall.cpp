@@ -140,7 +140,8 @@ std::vector<CCoverWall::Shelf> CMovieWall::wall() const
 		std::string name = seriesOf(m);
 		if (recordings::documentary(m->genreMajor))
 			docs.push_back(i);
-		else if (!name.empty())
+		/* news are no series, though TMDB names each show as one */
+		else if (!name.empty() && recordings::genre_class(m->genreMajor) != 2)
 			into(series, name, i);
 		else if (recordings::genre_class(m->genreMajor) == 1)
 			films.push_back(i);
