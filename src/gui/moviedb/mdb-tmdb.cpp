@@ -334,11 +334,15 @@ static bool tmdbSearch(const std::string &url, const std::string &want, std::str
 				poster = path;
 				found.type = type;
 				found.documentary = false;
+				found.news = false;
 				found.year = atoi(r.get("release_date", "").asString().c_str());
 				const Json::Value &genres = r["genre_ids"];
-				for (unsigned int g = 0; g < genres.size(); g++)
+				for (unsigned int g = 0; g < genres.size(); g++) {
 					if (genres[g].asInt() == 99)	/* Documentary */
 						found.documentary = true;
+					if (genres[g].asInt() == 10763)	/* News */
+						found.news = true;
+				}
 				return true;
 			}
 	}
