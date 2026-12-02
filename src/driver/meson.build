@@ -25,6 +25,7 @@ libneutrino_driver_sources = [
 	'radiotools.cpp',
 	'rcinput.cpp',
 	'record.cpp',
+	'record_eit.cpp',
 	'scanepg.cpp',
 	'screen_max.cpp',
 	'screenshot.cpp',

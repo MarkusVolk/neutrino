@@ -50,6 +50,7 @@ extern "C" {
 
 class CFrontend;
 class CZapitChannel;
+class CRecordEit;
 class CGenPsi;
 
 //FIXME
@@ -112,6 +113,7 @@ class CRecordInstance
 		CMovieInfo *	cMovieInfo;
 		MI_MOVIE_INFO *	recMovieInfo;
 		cRecord *	record;
+		CRecordEit *	eit;
 
 		virtual void GetPids(CZapitChannel * channel);
 		virtual void FillMovieInfo(CZapitChannel * channel, APIDList & apid_list);

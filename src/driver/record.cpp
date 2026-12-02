@@ -139,6 +139,7 @@ extern CRemoteControl * g_RemoteControl; /* neutrino.cpp */
 extern "C" {
 #include <driver/genpsi.h>
 }
+#include <driver/record_eit.h>
 
 //-------------------------------------------------------------------------
 CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo, std::string &dir, bool timeshift, bool stream_vtxt_pid, bool stream_pmt_pid, bool stream_subtitle_pids )
@@ -166,6 +167,7 @@ CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo,
 	recMovieInfo = new MI_MOVIE_INFO();
 	record = NULL;
 	frontend = NULL;
+	eit = NULL;
 	rec_stop_msg = g_Locale->getText(LOCALE_RECORDING_STOP);
 }
 
@@ -176,6 +178,7 @@ CRecordInstance::~CRecordInstance()
 	delete recMovieInfo;
 	delete cMovieInfo;
 	delete record;
+	delete eit;
 }
 
 bool CRecordInstance::SaveXml()
@@ -476,6 +479,8 @@ record_error_msg_t CRecordInstance::Start(CZapitChannel * channel)
 		CFEManager::getInstance()->lockFrontend(frontend, channel);//FIXME testing
 
 	start_time = time(0);
+	if (!autoshift)
+		eit = new CRecordEit(channel->getRecordDemux(), channel->getServiceId());
 
 	CCamManager::getInstance()->Start(channel->getChannelID(), CCamManager::RECORD);
 
@@ -496,6 +501,11 @@ bool CRecordInstance::Stop(bool remove_event)
 		snprintf(buf,sizeof(buf), "%s.ts", filename);
 		recMovieInfo->file.Name = buf;
 		cMovieInfo->loadMovieInfo(recMovieInfo);//restore user bookmark
+	}
+	if (eit) {
+		eit->mark(*cMovieInfo, *recMovieInfo, epg_id & 0xffff, epg_time, start_time);
+		delete eit;
+		eit = NULL;
 	}
 
 	time_t end_time = time(0);
