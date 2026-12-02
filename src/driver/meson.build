@@ -17,6 +17,7 @@ libneutrino_driver_sources = [
 	'file.cpp',
 	'fontrenderer.cpp',
 	'genpsi.cpp',
+	'logo_marks.cpp',
 	'moviecut.cpp',
 	'movieinfo.cpp',
 	'neutrinofonts.cpp',
