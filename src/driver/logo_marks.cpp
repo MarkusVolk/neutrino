@@ -53,6 +53,20 @@ const float LOW = 0.08f;
 const int MEDIAN = 10;
 /* how far around the logo its surroundings reach */
 const int AROUND = 6;
+/* At the end of a break some channels show the last commercial shrunk
+   into a frame of their own, with the logo and a countdown: two borders
+   that meet stand still, in colour, while the picture in the frame moves.
+   Such a frame right after a break still belongs to it. */
+const int BORDER = 7;		/* the borders are 1/BORDER of the picture */
+const int STILL = 6;		/* a pixel stands still when it changes by less */
+const float STILL_SHARE = 0.85f;
+const int DARK = 40;		/* borders darker than this are bars, no frame */
+/* the frame begins this close to where the logo came back and goes on
+   without gaps longer than FRAME_GAP; a quiet picture later, with borders
+   that stand still as well, is the programme */
+const int FRAME_BEFORE = 15;
+const int FRAME_AFTER = 5;
+const int FRAME_GAP = 3;
 /* a logo for less than this in a break is a channel's own trailer, a gap
    in it shorter than that a dark scene */
 const int MIN_ON = 10;
@@ -142,7 +156,7 @@ void edges(const Luma &l, int corner, std::vector<unsigned char> &out)
 
 logo_marks::Result::Sample seen(const Luma &l, const Mask &m)
 {
-	logo_marks::Result::Sample s = { l.sec, 0, 0 };
+	logo_marks::Result::Sample s = { l.sec, 0, 0, false };
 	if (l.w != m.w || l.h != m.h || !m.count)
 		return s;
 	std::vector<unsigned char> e;
@@ -155,6 +169,38 @@ logo_marks::Result::Sample seen(const Luma &l, const Mask &m)
 	s.logo = (float) hits / m.count;
 	s.rest = m.around_count ? (float) rest / m.around_count : 0;
 	return s;
+}
+
+/* the share of a border that stands still against the keyframe before, and its brightness */
+void border(const Luma &l, const Luma &prev, int x0, int y0, int x1, int y1, float &still, int &bright)
+{
+	int n = 0, same = 0;
+	long sum = 0;
+	for (int y = y0; y < y1; y++)
+		for (int x = x0; x < x1; x++) {
+			int a = l.y[y * l.w + x];
+			same += abs(a - prev.y[y * l.w + x]) < STILL;
+			sum += a;
+			n++;
+		}
+	still = n ? (float) same / n : 0;
+	bright = n ? sum / n : 0;
+}
+
+/* two borders that meet, the bottom and one side, stand still and are no black bars */
+bool framed(const Luma &l, const Luma &prev)
+{
+	if (prev.w != l.w || prev.h != l.h || l.w < BORDER || l.h < BORDER)
+		return false;
+	int bw = l.w / BORDER, bh = l.h / BORDER;
+	float bottom, left, right;
+	int bb, lb, rb;
+	border(l, prev, 0, l.h - bh, l.w, l.h, bottom, bb);
+	border(l, prev, 0, 0, bw, l.h - bh, left, lb);
+	border(l, prev, l.w - bw, 0, l.w, l.h - bh, right, rb);
+	if (bottom < STILL_SHARE || bb < DARK)
+		return false;
+	return (left >= STILL_SHARE && lb >= DARK) || (right >= STILL_SHARE && rb >= DARK);
 }
 
 float score(const logo_marks::Result::Sample &s)
@@ -449,8 +495,12 @@ logo_marks::Result logo_marks::analyse(const std::string &ts, const std::string 
 	Reader all;
 	if (!all.open(ts))
 		return res;
-	for (Luma l; all.next(l);)
+	Luma prev;
+	for (Luma l; all.next(l);) {
 		res.timeline.push_back(seen(l, m));
+		res.timeline.back().framed = framed(l, prev);
+		prev = std::move(l);
+	}
 
 	std::vector<Run> parts = runs(res.timeline);
 	smooth(parts, true, MIN_ON);
@@ -467,5 +517,22 @@ logo_marks::Result logo_marks::analyse(const std::string &ts, const std::string 
 	res.breaks.erase(std::remove_if(res.breaks.begin(), res.breaks.end(), [](const Break &b) {
 		return b.length < MIN_BREAK || b.length > MAX_BREAK;
 	}), res.breaks.end());
+
+	/* the frame with the countdown after a break, as long as it lasts */
+	for (Break &b : res.breaks) {
+		int end = b.pos + b.length, last = -1;
+		for (const auto &t : res.timeline) {
+			if (t.sec < end - FRAME_BEFORE)
+				continue;
+			bool gap = last < 0 || t.sec - last > FRAME_GAP;
+			/* a frame begun in time goes on; a new one only begins in time */
+			if (gap && (t.sec > end + FRAME_AFTER || last > end))
+				break;
+			if (t.framed)
+				last = t.sec;
+		}
+		if (last > end)
+			b.length = last - b.pos;
+	}
 	return res;
 }

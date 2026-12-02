@@ -45,6 +45,7 @@ namespace logo_marks
 			int sec;
 			float logo;	/* share of the logo's edges seen */
 			float rest;	/* share of edges around it */
+			bool framed;	/* the picture shrunk into a frame that stands still */
 		};
 		std::vector<Sample> timeline;
 	};
