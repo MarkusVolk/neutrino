@@ -232,6 +232,10 @@ int CRecordSetup::showRecordSetup()
 	startstop_msg->setHint("", LOCALE_MENU_HINT_RECORD_STARTSTOP_MSG);
 	recordingSettings->addItem(startstop_msg);
 
+	CMenuOptionChooser* mark_ads = new CMenuOptionChooser(LOCALE_RECORDING_MARK_ADS, &g_settings.recording_mark_ads, OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, true);
+	mark_ads->setHint("", LOCALE_MENU_HINT_RECORD_MARK_ADS);
+	recordingSettings->addItem(mark_ads);
+
 	//filename template
 	CKeyboardInput* filename_template = new CKeyboardInput(LOCALE_RECORDINGMENU_FILENAME_TEMPLATE, &g_settings.recording_filename_template, 0, NULL, NULL, LOCALE_RECORDINGMENU_FILENAME_TEMPLATE_HINT, LOCALE_RECORDINGMENU_FILENAME_TEMPLATE_HINT2);
 	CMenuForwarder* ft = new CMenuDForwarder(LOCALE_RECORDINGMENU_FILENAME_TEMPLATE, true, g_settings.recording_filename_template, filename_template, NULL, CRCInput::RC_1);

@@ -1825,6 +1825,7 @@ menu.hint_record_data_vtxt Videotext-Spur zu Aufnahme hinzufügen
 menu.hint_record_dir Wählen Sie das Aufnahmeverzeichnis
 menu.hint_record_end Wählen Sie zwischen maximaler Aufnahmezeit oder einem Aufnahmeende anhand der EPG-Daten
 menu.hint_record_filename_template Vorlagemuster für den Dateinamen bearbeiten
+menu.hint_record_mark_ads Sucht nach einer Aufnahme ohne Werbesprünge vom Sender die Werbeblöcke am Senderlogo und setzt Lesezeichen, die sie überspringen.
 menu.hint_record_slow_warn Zeige Warnung, wenn der Aufnahmepuffer zu überlaufen droht
 menu.hint_record_startstop_msg Schaltet die Meldung bei Aufnahmestart/ende ein oder aus.
 menu.hint_record_tdir Wählen Sie ein Verzeichnis für Ihre Timeshift-Aufnahmen im temporären Timeshift-Modus
@@ -2701,6 +2702,7 @@ recording.end_text Soll die Aufnahme zum Ende der aktuellen Sendung stoppen?
 recording.failed Aufzeichnung ist fehlgeschlagen!
 recording.fill_text Das Aufnahmemedium ist zu %d%% gefüllt. Trotzdem aufnehmen?
 recording.is_running Folgende Aufnahme läuft bereits! Neue Aufnahme starten?
+recording.mark_ads Werbung am Senderlogo erkennen
 recording.start Starte Aufnahme, bitte warten ...
 recording.startstop_msg Meldung bei Aufnahme Start/Ende
 recording.stop Beende Aufnahme, bitte warten ...

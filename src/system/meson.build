@@ -19,6 +19,7 @@ libneutrino_system_sources = [
 	'ping.cpp',
 	'proc_tools.cpp',
 	'recording_cover.cpp',
+	'recording_marks.cpp',
 	'recordings.cpp',
 	'secrets.cpp',
 	'series_timers.cpp',

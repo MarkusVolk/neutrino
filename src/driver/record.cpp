@@ -140,6 +140,7 @@ extern "C" {
 #include <driver/genpsi.h>
 }
 #include <driver/record_eit.h>
+#include <system/recording_marks.h>
 
 //-------------------------------------------------------------------------
 CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo, std::string &dir, bool timeshift, bool stream_vtxt_pid, bool stream_pmt_pid, bool stream_subtitle_pids )
@@ -502,8 +503,9 @@ bool CRecordInstance::Stop(bool remove_event)
 		recMovieInfo->file.Name = buf;
 		cMovieInfo->loadMovieInfo(recMovieInfo);//restore user bookmark
 	}
+	bool breaks = false;
 	if (eit) {
-		eit->mark(*cMovieInfo, *recMovieInfo, epg_id & 0xffff, epg_time, start_time);
+		breaks = eit->mark(*cMovieInfo, *recMovieInfo, epg_id & 0xffff, epg_time, start_time);
 		delete eit;
 		eit = NULL;
 	}
@@ -522,6 +524,10 @@ bool CRecordInstance::Stop(bool remove_event)
 	/* Stop do close fd - if started */
 	/* Stop do close fd - if started */
 	record->Stop();
+
+	/* where the EIT did not tell the commercial breaks, the channel logo may */
+	if (!autoshift && !breaks && g_settings.recording_mark_ads)
+		recording_marks::queue(std::string(filename) + ".ts", channel_id);
 
 	CCamManager::getInstance()->Stop(channel_id, CCamManager::RECORD);
 

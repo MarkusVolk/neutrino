@@ -971,6 +971,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 // 	g_settings.recording_fill_warning = configfile.getInt32("recording_fill_warning", 95);
 	g_settings.recording_slow_warning = configfile.getBool("recording_slow_warning", true);
 	g_settings.recording_startstop_msg = configfile.getBool("recording_startstop_msg", true);
+	g_settings.recording_mark_ads = configfile.getBool("recording_mark_ads", true);
 	g_settings.recording_stopsectionsd = configfile.getBool("recording_stopsectionsd", false);
 	g_settings.recording_stream_pmt_pid = configfile.getBool("recordingmenu.stream_pmt_pid", false);
 	g_settings.recording_stream_subtitle_pids = configfile.getBool("recordingmenu.stream_subtitle_pids", true);
@@ -2016,6 +2017,7 @@ void CNeutrinoApp::saveSetup(const char *fname)
 // 	configfile.setInt32("recording_fill_warning", g_settings.recording_fill_warning);
 	configfile.setBool("recording_slow_warning", g_settings.recording_slow_warning);
 	configfile.setBool("recording_startstop_msg", g_settings.recording_startstop_msg);
+	configfile.setBool("recording_mark_ads", g_settings.recording_mark_ads);
 	configfile.setBool("recording_stopsectionsd", g_settings.recording_stopsectionsd);
 	configfile.setBool("recordingmenu.stream_pmt_pid", g_settings.recording_stream_pmt_pid);
 	configfile.setBool("recordingmenu.stream_subtitle_pids", g_settings.recording_stream_subtitle_pids);

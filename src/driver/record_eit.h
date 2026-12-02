@@ -39,8 +39,9 @@ class CRecordEit
 	public:
 		CRecordEit(int demux, unsigned short service_id);
 		~CRecordEit();
-		/* start, end and ad breaks of the event as bookmarks, where none are yet */
-		void mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short event_id, time_t epg_start, time_t rec_start);
+		/* start, end and ad breaks of the event as bookmarks, where none are
+		   yet; true when the broadcaster signalled breaks */
+		bool mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short event_id, time_t epg_start, time_t rec_start);
 
 	private:
 		struct Entry

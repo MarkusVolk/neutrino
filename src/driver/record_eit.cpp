@@ -99,7 +99,7 @@ void CRecordEit::run()
 	}
 }
 
-void CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short event_id, time_t epg_start, time_t rec_start)
+bool CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short event_id, time_t epg_start, time_t rec_start)
 {
 	stop = true;
 	if (thread.joinable())
@@ -114,7 +114,7 @@ void CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short eve
 		if (timeline[i].event && timeline[i].start == epg_start)
 			ev = &timeline[i];
 	if (!ev)
-		return;
+		return false;
 	unsigned short target = ev->event;
 
 	auto measured = [&](int pos, time_t planned) {
@@ -122,7 +122,7 @@ void CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short eve
 	};
 
 	int start = -1, end = -1, pause = -1;
-	bool on = false;
+	bool on = false, breaks = false;
 	for (size_t i = 0; i < timeline.size(); i++) {
 		const Entry &e = timeline[i];
 		bool ours = e.event == target;
@@ -145,7 +145,7 @@ void CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short eve
 			b.pos = pause;
 			b.length = e.pos - pause;
 			if (b.pos > 0 && b.length > 0)
-				info.addNewBookmark(&movie, b);
+				breaks = info.addNewBookmark(&movie, b) || breaks;
 			pause = -1;
 			continue;
 		}
@@ -159,4 +159,5 @@ void CRecordEit::mark(CMovieInfo &info, MI_MOVIE_INFO &movie, unsigned short eve
 		movie.bookmarks.start = start;
 	if (end > 0 && !movie.bookmarks.end && measured(end, ev->start + ev->duration))
 		movie.bookmarks.end = end;
+	return breaks;
 }

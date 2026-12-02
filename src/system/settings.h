@@ -725,6 +725,7 @@ struct SNeutrinoSettings
 	int recording_fill_warning;
 	int recording_slow_warning;
 	int recording_startstop_msg;
+	int recording_mark_ads;
 	int recording_stopsectionsd;
 	int recording_stream_pmt_pid;
 	int recording_stream_subtitle_pids;
