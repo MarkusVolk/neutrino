@@ -1233,6 +1233,21 @@ std::string file_value(const char *file, const std::string &key)
 	return "";
 }
 
+// What programs can still get: free memory plus the caches the kernel gives back.
+static long long mem_available()
+{
+	FILE *f = fopen("/proc/meminfo", "r");
+	if (!f)
+		return -1;
+	char line[128];
+	long long kb = -1;
+	while (fgets(line, sizeof(line), f))
+		if (sscanf(line, "MemAvailable: %lld kB", &kb) == 1)
+			break;
+	fclose(f);
+	return kb < 0 ? -1 : kb * 1024;
+}
+
 void ep_system_info(Call &c)
 {
 	Json::Value v(Json::objectValue);
@@ -1252,7 +1267,8 @@ void ep_system_info(Call &c)
 	bool have_si = sysinfo(&si) == 0;
 	v["uptime"] = have_si ? (Json::UInt64) si.uptime : 0;
 	v["memory_total"] = have_si ? (Json::UInt64) si.totalram * si.mem_unit : 0;
-	v["memory_free"] = have_si ? (Json::UInt64) si.freeram * si.mem_unit : 0;
+	long long available = mem_available();
+	v["memory_free"] = available >= 0 ? (Json::UInt64) available : have_si ? (Json::UInt64) si.freeram * si.mem_unit : 0;
 	struct statvfs fs;
 	bool have_fs = statvfs("/", &fs) == 0;
 	v["root_total"] = have_fs ? (Json::UInt64) fs.f_blocks * fs.f_frsize : 0;
