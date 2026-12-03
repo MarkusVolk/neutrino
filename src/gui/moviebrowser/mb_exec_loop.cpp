@@ -158,9 +158,9 @@ int CMovieBrowser::exec(const char* path)
 
 				if (m_movieSelectionHandler != NULL)
 				{
-					// If there is any available bookmark, show the bookmark menu
-					if (m_movieSelectionHandler->bookmarks.lastPlayStop != 0 ||
-							m_movieSelectionHandler->bookmarks.start != 0)
+					m_currentStartPos = m_movieSelectionHandler->bookmarks.start;
+					// Ask only when there is a position to resume from
+					if (m_movieSelectionHandler->bookmarks.lastPlayStop != 0)
 					{
 						dprintf(DEBUG_DEBUG, "[mb] stop: %d start:%d \n",m_movieSelectionHandler->bookmarks.lastPlayStop,m_movieSelectionHandler->bookmarks.start);
 						m_currentStartPos = showStartPosSelectionMenu(); // display start menu m_currentStartPos =
