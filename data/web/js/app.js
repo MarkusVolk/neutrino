@@ -1044,6 +1044,7 @@ async function viewRecordings(main) {
 		const now = JSON.stringify(items);
 		if (force || now !== shown) {
 			shown = now;
+			try { localStorage.setItem("recordings", now); } catch { /* no storage */ }
 			render();
 		}
 	};
@@ -1063,7 +1064,19 @@ async function viewRecordings(main) {
 			} catch (e) { fail(e); }
 		} }, tr("recordings.fetch")) : null,
 		h("button", { class: "btn icon", title: tr("reload"), html: icon("refresh"), onclick: () => show(true).catch(fail) })), content);
-	await show(true);
+	/* the list of the last visit at once, while a sleeping disk wakes up for the new one */
+	try {
+		const last = localStorage.getItem("recordings");
+		if (last) {
+			items = JSON.parse(last);
+			shown = last;
+			render();
+		}
+	} catch {
+		items = [];
+		shown = "";
+	}
+	await show(!shown);
 
 	/* covers arrive in the background, recordings end */
 	const refresh = () => { if (!document.hidden) show().catch(() => {}); };
