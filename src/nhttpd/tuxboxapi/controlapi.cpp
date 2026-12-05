@@ -102,20 +102,36 @@ static std::string stream_url(const std::string &base, CZapitChannel *channel)
 }
 
 /* a playlist lists the favourites and the web lists; with dvb=1, for
-   another box that plays the DVB channels of this one, every visible
-   bouquet but the web lists, and of them only the DVB channels */
-static bool stream_bouquet(CZapitBouquet *bouquet, bool dvb = false)
+   another box that plays the DVB channels of this one, the visible
+   favourites, or every visible bouquet but the web lists where no
+   favourite holds a DVB channel, and of them only the DVB channels */
+static bool stream_bouquet(CZapitBouquet *bouquet, bool dvb = false, bool favourites = false)
 {
 	if (bouquet->bHidden)
 		return false;
 	if (dvb)
-		return !bouquet->bWebtv && !bouquet->bWebradio;
+		return !bouquet->bWebtv && !bouquet->bWebradio && (bouquet->bUser || !favourites);
 	return bouquet->bUser || bouquet->bWebtv || bouquet->bWebradio;
 }
 
 static bool stream_channel(CZapitChannel *channel, bool dvb)
 {
 	return !dvb || !IS_WEBCHAN(channel->getChannelID());
+}
+
+/* whether a visible favourite holds a DVB channel; under the channel lock */
+static bool dvb_favourites()
+{
+	for (CZapitBouquet *bouquet : g_bouquetManager->Bouquets)
+	{
+		if (!stream_bouquet(bouquet, true, true))
+			continue;
+		for (const ZapitChannelList *list : { &bouquet->tvChannels, &bouquet->radioChannels })
+			for (CZapitChannel *channel : *list)
+				if (stream_channel(channel, true))
+					return true;
+	}
+	return false;
 }
 
 //=============================================================================
@@ -3485,11 +3501,12 @@ void CControlAPI::xmltvepgCGI(CyhookHandler *hh)
 	CServiceManager::ChannelGuard guard;
 	/* a channel in several bouquets is listed once */
 	std::set<t_channel_id> listed;
+	bool favourites = dvb && dvb_favourites();
 	for (unsigned int i = 0; i < g_bouquetManager->Bouquets.size(); i++)
 	{
 		CZapitBouquet *bouquet = g_bouquetManager->Bouquets[i];
 		/* without dvb=1 the guide of the favourites, as before */
-		if (dvb ? !stream_bouquet(bouquet, true) : (bouquet->bHidden || !bouquet->bUser))
+		if (dvb ? !stream_bouquet(bouquet, true, favourites) : (bouquet->bHidden || !bouquet->bUser))
 			continue;
 
 		for (int m = CZapitClient::MODE_TV; m < CZapitClient::MODE_ALL; m++)
@@ -3609,6 +3626,7 @@ void CControlAPI::xmltvm3uCGI(CyhookHandler *hh)
 	std::vector<Item> items;
 	{
 	CServiceManager::ChannelGuard guard;
+	bool favourites = dvb && dvb_favourites();
 	for (unsigned int i = 0; i < g_bouquetManager->Bouquets.size(); i++)
 	{
 		ZapitChannelList chanlist;
@@ -3620,7 +3638,7 @@ void CControlAPI::xmltvm3uCGI(CyhookHandler *hh)
 			else
 				g_bouquetManager->Bouquets[i]->getTvChannels(chanlist);
 
-			if (!chanlist.empty() && stream_bouquet(g_bouquetManager->Bouquets[i], dvb))
+			if (!chanlist.empty() && stream_bouquet(g_bouquetManager->Bouquets[i], dvb, favourites))
 				for (unsigned int j = 0; j < chanlist.size(); j++)
 				{
 					if (!stream_channel(chanlist[j], dvb))
