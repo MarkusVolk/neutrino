@@ -3272,6 +3272,8 @@ web.devices.remove_ask Remove "{name}"?
 web.devices.title Paired devices
 web.done Done
 web.edit Edit
+web.epg.next_day Next day
+web.epg.prev_day Previous day
 web.error.authentication_off Signing in with a password is off on this box; the home network has access without one.
 web.error.bad_code The code is wrong or no longer valid. Show a new one on the TV.
 web.error.box_in_standby The box is in standby.

@@ -16,6 +16,8 @@ const ICONS = {
 	trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 	series: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
 	refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+	prev: '<path d="M15 5l-7 7 7 7"/>',
+	next: '<path d="M9 5l7 7-7 7"/>',
 	phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
 	camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 	cloud: '<path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.34 9.5 4.25 4.25 0 0 0 7 18z"/>',
@@ -419,18 +421,40 @@ async function viewEpg(main) {
 		return;
 	}
 	const box = h("div", { class: "epg" });
+	/* the midnight of a day, local time, n days on */
+	const midnight = (t, n = 0) => {
+		const d = new Date(t * 1000);
+		d.setHours(0, 0, 0, 0);
+		d.setDate(d.getDate() + n);
+		return d.getTime() / 1000;
+	};
+	/* a whole day is shown, from today up to the last day the guide reaches */
+	let start = midnight(now()), last = start;
+	const dayText = h("span", { class: "btn day" });
+	const prev = h("button", { class: "btn icon", title: tr("epg.prev_day"), html: icon("prev"),
+		onclick: () => { start = midnight(start, -1); show(sel.value).catch(fail); } });
+	const next = h("button", { class: "btn icon", title: tr("epg.next_day"), html: icon("next"),
+		onclick: () => { start = midnight(start, 1); show(sel.value).catch(fail); } });
+	const pager = () => {
+		dayText.textContent = day(start);
+		prev.disabled = start <= midnight(now());
+		next.disabled = start >= last;
+	};
 	const show = async (id) => {
 		saveBouquet(id);
+		/* another day or bouquet keeps the time of day it was scrolled to */
+		const scrolled = box.firstChild?.classList?.contains("grid") ? box.scrollLeft : null;
+		pager();
 		box.replaceChildren(h("div", { class: "empty" }, tr("loading")));
-		const start = Math.floor(now() / 1800) * 1800;
-		/* as many hours as the window shows, and two more to scroll to */
-		const hours = Math.min(24, Math.max(8, Math.ceil((box.clientWidth - 150) / (60 * PX_PER_MIN)) + 2));
+		const end = midnight(start, 1);
 		const [channels, grid, timers, rules] = await Promise.all([
 			all(`channels?bouquet=${id}&limit=500`),
-			all(`epg/grid?bouquet=${id}&from=${start}&to=${start + hours * 3600}&limit=100`),
+			all(`epg/grid?bouquet=${id}&from=${start}&to=${end}&limit=100`),
 			api("timers").then((r) => r.items || [], () => []),
 			seriesRules(),
 		]);
+		last = Math.max(midnight(now()), ...grid.map((r) => midnight(Math.max(0, (r.until || 0) - 1))));
+		pager();
 		/* a new rule has set timers: the guide anew, where it was scrolled to */
 		const series = { rules, refresh: async () => {
 			const [left, top] = [box.scrollLeft, box.scrollTop];
@@ -443,10 +467,10 @@ async function viewEpg(main) {
 		const recordFor = (ch, ev, end) => records.find((tm) => tm.channel_id === ch.id &&
 			((tm.epg_id && tm.epg_id === ev.id) || Math.min(tm.stop, end) - Math.max(tm.start, ev.start) > (end - ev.start) / 2));
 		const events = new Map(grid.map((r) => [r.channel_id, r.events || []]));
-		const width = hours * 60 * PX_PER_MIN;
+		const width = (end - start) / 60 * PX_PER_MIN;
 		const x = (t) => (t - start) / 60 * PX_PER_MIN;
 		const times = h("div", { class: "times", style: `margin-left:150px;width:${width}px` });
-		for (let t = start; t < start + hours * 3600; t += 1800)
+		for (let t = start; t < end; t += 1800)
 			times.append(h("span", { style: `left:${x(t) + 4}px` }, hm(t)));
 		const grid_el = h("div", { class: "grid", style: `width:${width + 150}px` }, times);
 		const t = now();
@@ -496,11 +520,15 @@ async function viewEpg(main) {
 			head.append(logo);
 			grid_el.append(h("div", { class: "line" }, head, line));
 		}
-		grid_el.append(h("div", { class: "nowline", style: `left:${150 + x(t)}px` }));
+		const today = start <= t && t < end;
+		if (today)
+			grid_el.append(h("div", { class: "nowline", style: `left:${150 + x(t)}px` }));
 		box.replaceChildren(grid_el);
+		box.scrollLeft = scrolled ?? (today ? Math.max(0, x(t - 1800)) : 0);
 	};
 	const sel = bouquetSelect(bouquets, savedBouquet(bouquets), (id) => show(id).catch(fail));
-	main.append(h("div", { class: "toolbar" }, h("h1", {}, tr("nav.epg")), sel), box);
+	main.append(h("div", { class: "toolbar" }, h("h1", {}, tr("nav.epg")),
+		h("div", { class: "segmented daypick" }, prev, dayText, next), sel), box);
 	await show(sel.value);
 }
 

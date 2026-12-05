@@ -3299,6 +3299,8 @@ const char * locale_real_names[] =
 	"web.devices.title",
 	"web.done",
 	"web.edit",
+	"web.epg.next_day",
+	"web.epg.prev_day",
 	"web.error.authentication_off",
 	"web.error.bad_code",
 	"web.error.box_in_standby",

@@ -3272,6 +3272,8 @@ web.devices.remove_ask „{name}“ entfernen?
 web.devices.title Gekoppelte Geräte
 web.done Erledigt
 web.edit Bearbeiten
+web.epg.next_day Nächster Tag
+web.epg.prev_day Vorheriger Tag
 web.error.authentication_off Anmelden mit Passwort ist auf dieser Box aus; das Heimnetz hat Zugriff ohne.
 web.error.bad_code Der Code ist falsch oder nicht mehr gültig. Am Fernseher einen neuen anzeigen.
 web.error.box_in_standby Die Box ist im Standby.

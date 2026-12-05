@@ -1554,8 +1554,11 @@ void ep_epg_grid(Call &c)
 		Json::Value row(Json::objectValue);
 		row["channel_id"] = hex_id(rows[i].id);
 		row["events"] = Json::Value(Json::arrayValue);
+		/* how far the guide of the channel reaches, for the page to know its last day */
+		uint64_t until = 0;
 		for (size_t e = 0; e < events.size(); e++) {
 			const CChannelEvent &ev = events[e];
+			until = std::max(until, (uint64_t) ev.startTime + ev.duration);
 			if ((uint64_t) ev.startTime >= to || (uint64_t) ev.startTime + ev.duration <= from)
 				continue;
 			Json::Value ej(Json::objectValue);
@@ -1568,6 +1571,7 @@ void ep_epg_grid(Call &c)
 			row["events"].append(ej);
 		}
 		row["truncated"] = false;
+		row["until"] = (Json::Int64) until;
 		v["items"].append(row);
 	}
 	if (more)

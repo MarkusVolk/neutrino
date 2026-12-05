@@ -3270,6 +3270,8 @@ web.devices.remove_ask Odstrániť „{name}“?
 web.devices.title Spárované zariadenia
 web.done Hotovo
 web.edit Upraviť
+web.epg.next_day Nasledujúci deň
+web.epg.prev_day Predchádzajúci deň
 web.error.authentication_off Prihlásenie heslom je na tomto boxe vypnuté; domáca sieť má prístup bez neho.
 web.error.bad_code Kód je nesprávny alebo už neplatí. Zobrazte nový na TV.
 web.error.box_in_standby Box je v pohotovostnom režime.

@@ -326,6 +326,10 @@ svg.remote .key .glyph .line { fill: none; stroke: #d7dce5; stroke-width: 1.6; s
 .segmented .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .segmented .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
 .segmented .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.segmented .btn:hover { position: relative; z-index: 1; }
+.daypick .btn + .btn { margin-left: -1px; }
+.daypick .day { border-radius: 0; min-width: 10em; justify-content: center; cursor: default; }
+.daypick .day:hover { border-color: var(--line); }
 
 /* the wall: shelves of posters, scrolled sideways */
 .wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }

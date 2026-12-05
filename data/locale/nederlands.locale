@@ -3270,6 +3270,8 @@ web.devices.remove_ask "{name}" verwijderen?
 web.devices.title Gekoppelde apparaten
 web.done Klaar
 web.edit Bewerken
+web.epg.next_day Volgende dag
+web.epg.prev_day Vorige dag
 web.error.authentication_off Aanmelden met een wachtwoord staat uit op deze box; het thuisnetwerk heeft toegang zonder.
 web.error.bad_code De code is onjuist of niet meer geldig. Toon een nieuwe op de tv.
 web.error.box_in_standby De box staat in standby.
