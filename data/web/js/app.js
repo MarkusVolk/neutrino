@@ -432,6 +432,13 @@ async function viewEpg(main) {
 	let start = midnight(now()), last = start;
 	/* the day shown and the time its grid begins with */
 	let shown = null;
+	/* the wheel goes through the channels over their names, elsewhere through the day */
+	box.addEventListener("wheel", (e) => {
+		if (e.target.closest(".rowh") || Math.abs(e.deltaY) <= Math.abs(e.deltaX))
+			return;
+		e.preventDefault();
+		box.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 40;
+	}, { passive: false });
 	const dayText = h("span", { class: "btn day" });
 	const prev = h("button", { class: "btn icon", title: tr("epg.prev_day"), html: icon("prev"),
 		onclick: () => { start = midnight(start, -1); show(sel.value).catch(fail); } });
@@ -479,13 +486,6 @@ async function viewEpg(main) {
 		const times = h("div", { class: "times", style: `margin-left:150px;width:${width}px` });
 		for (let t = from; t < end; t += 1800)
 			times.append(h("span", { style: `left:${x(t) + 4}px` }, hm(t)));
-		/* the wheel over the times goes through the day, elsewhere through the channels */
-		times.addEventListener("wheel", (e) => {
-			if (Math.abs(e.deltaY) <= Math.abs(e.deltaX))
-				return;
-			e.preventDefault();
-			box.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 40;
-		}, { passive: false });
 		const grid_el = h("div", { class: "grid", style: `width:${width + 150}px` }, times);
 		const t = now();
 		for (const ch of channels) {
