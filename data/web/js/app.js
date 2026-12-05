@@ -472,6 +472,13 @@ async function viewEpg(main) {
 		const times = h("div", { class: "times", style: `margin-left:150px;width:${width}px` });
 		for (let t = start; t < end; t += 1800)
 			times.append(h("span", { style: `left:${x(t) + 4}px` }, hm(t)));
+		/* the wheel over the times goes through the day, elsewhere through the channels */
+		times.addEventListener("wheel", (e) => {
+			if (Math.abs(e.deltaY) <= Math.abs(e.deltaX))
+				return;
+			e.preventDefault();
+			box.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 40;
+		}, { passive: false });
 		const grid_el = h("div", { class: "grid", style: `width:${width + 150}px` }, times);
 		const t = now();
 		for (const ch of channels) {
