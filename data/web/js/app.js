@@ -430,6 +430,8 @@ async function viewEpg(main) {
 	};
 	/* a whole day is shown, from today up to the last day the guide reaches */
 	let start = midnight(now()), last = start;
+	/* the day shown and the time its grid begins with */
+	let shown = null;
 	const dayText = h("span", { class: "btn day" });
 	const prev = h("button", { class: "btn icon", title: tr("epg.prev_day"), html: icon("prev"),
 		onclick: () => { start = midnight(start, -1); show(sel.value).catch(fail); } });
@@ -443,7 +445,8 @@ async function viewEpg(main) {
 	const show = async (id) => {
 		saveBouquet(id);
 		/* another day or bouquet keeps the time of day it was scrolled to */
-		const scrolled = box.firstChild?.classList?.contains("grid") ? box.scrollLeft : null;
+		const scrolled = shown && box.firstChild?.classList?.contains("grid")
+			? shown.from + box.scrollLeft / PX_PER_MIN * 60 - shown.day : null;
 		pager();
 		box.replaceChildren(h("div", { class: "empty" }, tr("loading")));
 		const end = midnight(start, 1);
@@ -467,10 +470,14 @@ async function viewEpg(main) {
 		const recordFor = (ch, ev, end) => records.find((tm) => tm.channel_id === ch.id &&
 			((tm.epg_id && tm.epg_id === ev.id) || Math.min(tm.stop, end) - Math.max(tm.start, ev.start) > (end - ev.start) / 2));
 		const events = new Map(grid.map((r) => [r.channel_id, r.events || []]));
-		const width = (end - start) / 60 * PX_PER_MIN;
-		const x = (t) => (t - start) / 60 * PX_PER_MIN;
+		/* the guide keeps nothing that has ended: today begins with its first programme */
+		let from = start;
+		if (start === midnight(now()))
+			from = Math.max(start, Math.floor(Math.min(now(), ...grid.flatMap((r) => (r.events || []).map((ev) => ev.start))) / 1800) * 1800);
+		const width = (end - from) / 60 * PX_PER_MIN;
+		const x = (t) => (t - from) / 60 * PX_PER_MIN;
 		const times = h("div", { class: "times", style: `margin-left:150px;width:${width}px` });
-		for (let t = start; t < end; t += 1800)
+		for (let t = from; t < end; t += 1800)
 			times.append(h("span", { style: `left:${x(t) + 4}px` }, hm(t)));
 		/* the wheel over the times goes through the day, elsewhere through the channels */
 		times.addEventListener("wheel", (e) => {
@@ -531,7 +538,8 @@ async function viewEpg(main) {
 		if (today)
 			grid_el.append(h("div", { class: "nowline", style: `left:${150 + x(t)}px` }));
 		box.replaceChildren(grid_el);
-		box.scrollLeft = scrolled ?? (today ? Math.max(0, x(t - 1800)) : 0);
+		shown = { day: start, from };
+		box.scrollLeft = scrolled !== null ? Math.max(0, x(start + scrolled)) : today ? Math.max(0, x(t - 1800)) : 0;
 	};
 	const sel = bouquetSelect(bouquets, savedBouquet(bouquets), (id) => show(id).catch(fail));
 	main.append(h("div", { class: "toolbar" }, h("h1", {}, tr("nav.epg")),
