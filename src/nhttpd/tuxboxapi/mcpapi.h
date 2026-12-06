@@ -34,8 +34,11 @@ class CMcpAPI : public Cyhook
 		bool authorized(CyhookHandler *hh, const std::string &token);
 		bool sameOrigin(CyhookHandler *hh);
 		void reply(CyhookHandler *hh, const Json::Value &id, const Json::Value &result);
-		void error(CyhookHandler *hh, const Json::Value &id, int code, const std::string &message);
+		void error(CyhookHandler *hh, const Json::Value &id, int code, const std::string &message,
+			   HttpResponseType status, const Json::Value &data = Json::Value());
 		Json::Value initialize(const Json::Value &params);
+		Json::Value discover();
+		bool stateless(CyhookHandler *hh, const Json::Value &id, const std::string &method, const Json::Value &params);
 		Json::Value toolsList();
 		Json::Value toolsCall(const Json::Value &params, int &code, std::string &message);
 

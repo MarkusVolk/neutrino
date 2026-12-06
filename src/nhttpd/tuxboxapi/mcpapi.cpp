@@ -7,6 +7,12 @@
 	assistant settings as bearer token. The tools are those of the OSD
 	assistant; they run in the main loop of neutrino.
 
+	Two forms of the protocol are served side by side. Up to 2025-11-25 a
+	client begins with initialize. Since 2026-07-28 there is no such
+	beginning: every request names its version and what the client can do
+	in _meta, repeats version, method and tool name in headers, and
+	server/discover tells what the server offers.
+
 	License: GPL
 
 	This program is free software; you can redistribute it and/or
@@ -31,6 +37,7 @@
 #include "mcpoauth.h"
 
 #include <helper.h>
+#include <mod_auth.h>
 
 #include <global.h>
 #include <gui/assistant_tools.h>
@@ -41,8 +48,17 @@
 
 #define MCP_LATEST_VERSION	"2025-06-18"
 #define MCP_TOOL_TIMEOUT	20000
+/* what a client may keep: the tools change with the software only */
+#define MCP_CACHE_MS		3600000
 
-static const char *mcp_versions[] = { "2025-11-25", "2025-06-18", "2025-03-26" };
+#define META_VERSION		"io.modelcontextprotocol/protocolVersion"
+#define META_CLIENT		"io.modelcontextprotocol/clientCapabilities"
+#define META_SERVER		"io.modelcontextprotocol/serverInfo"
+
+/* the versions whose requests stand for themselves, and those that begin
+ * with initialize */
+static const char *mcp_stateless[] = { "2026-07-28", NULL };
+static const char *mcp_versions[] = { "2025-11-25", "2025-06-18", "2025-03-26", NULL };
 
 enum
 {
@@ -50,8 +66,18 @@ enum
 	RPC_INVALID_REQUEST = -32600,
 	RPC_METHOD_NOT_FOUND = -32601,
 	RPC_INVALID_PARAMS = -32602,
-	RPC_INTERNAL_ERROR = -32603
+	RPC_INTERNAL_ERROR = -32603,
+	RPC_HEADER_MISMATCH = -32020,
+	RPC_UNSUPPORTED_VERSION = -32022
 };
+
+static bool one_of(const std::string &version, const char **versions)
+{
+	for (; *versions; versions++)
+		if (version == *versions)
+			return true;
+	return false;
+}
 
 THandleStatus CMcpAPI::Hook_PrepareResponse(CyhookHandler *hh)
 {
@@ -106,31 +132,31 @@ void CMcpAPI::reply(CyhookHandler *hh, const Json::Value &id, const Json::Value 
 	hh->addResult(json_compact(out));
 }
 
-void CMcpAPI::error(CyhookHandler *hh, const Json::Value &id, int code, const std::string &message)
+void CMcpAPI::error(CyhookHandler *hh, const Json::Value &id, int code, const std::string &message,
+		    HttpResponseType status, const Json::Value &data)
 {
 	Json::Value out(Json::objectValue);
 	out["jsonrpc"] = "2.0";
 	out["id"] = id;
 	out["error"]["code"] = code;
 	out["error"]["message"] = message;
-	hh->SetHeader(code == RPC_PARSE_ERROR || code == RPC_INVALID_REQUEST ? HTTP_BAD_REQUEST : HTTP_OK, "application/json");
+	if (!data.isNull())
+		out["error"]["data"] = data;
+	hh->SetHeader(status, "application/json");
 	hh->addResult(json_compact(out));
 }
 
-Json::Value CMcpAPI::initialize(const Json::Value &params)
+static Json::Value server_info()
 {
-	std::string version = MCP_LATEST_VERSION;
-	std::string asked = json_text(params, "protocolVersion");
-	for (size_t i = 0; i < sizeof(mcp_versions) / sizeof(mcp_versions[0]); i++)
-		if (asked == mcp_versions[i])
-			version = asked;
+	Json::Value info(Json::objectValue);
+	info["name"] = "neutrino";
+	info["version"] = PACKAGE_VERSION;
+	return info;
+}
 
-	Json::Value result(Json::objectValue);
-	result["protocolVersion"] = version;
-	result["capabilities"]["tools"]["listChanged"] = false;
-	result["serverInfo"]["name"] = "neutrino";
-	result["serverInfo"]["version"] = PACKAGE_VERSION;
-	result["instructions"] = "The tools operate a Neutrino set-top box: what is on, the channel list, "
+static const char *instructions()
+{
+	return "The tools operate a Neutrino set-top box: what is on, the channel list, "
 				 "switching channels, the programme guide, timers for recordings, volume and standby, "
 				 "its menus and the HbbTV applications of the channels. "
 				 "Times are the local time of the box.\n"
@@ -146,7 +172,81 @@ Json::Value CMcpAPI::initialize(const Json::Value &params)
 				 "do not. "
 				 "A question for the viewer at the TV, such as a pairing code, can neither be read nor "
 				 "answered; tell the user to answer it there.";
+}
+
+Json::Value CMcpAPI::initialize(const Json::Value &params)
+{
+	std::string asked = json_text(params, "protocolVersion");
+
+	Json::Value result(Json::objectValue);
+	result["protocolVersion"] = one_of(asked, mcp_versions) ? asked : MCP_LATEST_VERSION;
+	result["capabilities"]["tools"]["listChanged"] = false;
+	result["serverInfo"] = server_info();
+	result["instructions"] = instructions();
 	return result;
+}
+
+static Json::Value all_versions()
+{
+	Json::Value list(Json::arrayValue);
+	for (const char **v = mcp_stateless; *v; v++)
+		list.append(*v);
+	for (const char **v = mcp_versions; *v; v++)
+		list.append(*v);
+	return list;
+}
+
+Json::Value CMcpAPI::discover()
+{
+	Json::Value result(Json::objectValue);
+	result["supportedVersions"] = all_versions();
+	result["capabilities"]["tools"]["listChanged"] = false;
+	result["instructions"] = instructions();
+	return result;
+}
+
+/* a header value that is no plain ASCII comes wrapped as base64 */
+static std::string header_value(CyhookHandler *hh, const char *name)
+{
+	std::string value = hh->HeaderList[name];
+	if (value.size() > 11 && value.compare(0, 9, "=?base64?") == 0 && value.compare(value.size() - 2, 2, "?=") == 0)
+		value = CmAuth::decodeBase64(value.substr(9, value.size() - 11).c_str());
+	return value;
+}
+
+/* a request that stands for itself: its version is one of ours and the
+ * headers say what the body says, for whatever routes by them */
+bool CMcpAPI::stateless(CyhookHandler *hh, const Json::Value &id, const std::string &method, const Json::Value &params)
+{
+	static const Json::Value none;
+	const Json::Value &meta = params.isObject() && params["_meta"].isObject() ? params["_meta"] : none;
+	std::string version = json_text(meta, META_VERSION);
+	if (version.empty() || !meta[META_CLIENT].isObject())
+	{
+		error(hh, id, RPC_INVALID_PARAMS, "_meta needs " META_VERSION " and " META_CLIENT, HTTP_BAD_REQUEST);
+		return false;
+	}
+	if (!one_of(version, mcp_stateless))
+	{
+		Json::Value data(Json::objectValue);
+		data["supported"] = all_versions();
+		data["requested"] = version;
+		error(hh, id, RPC_UNSUPPORTED_VERSION, "Unsupported protocol version", HTTP_BAD_REQUEST, data);
+		return false;
+	}
+	const char *differs = NULL;
+	if (header_value(hh, "Mcp-Protocol-Version") != version)
+		differs = "MCP-Protocol-Version";
+	else if (header_value(hh, "Mcp-Method") != method)
+		differs = "Mcp-Method";
+	else if (method == "tools/call" && header_value(hh, "Mcp-Name") != json_text(params, "name"))
+		differs = "Mcp-Name";
+	if (differs)
+	{
+		error(hh, id, RPC_HEADER_MISMATCH, std::string("Header mismatch: ") + differs + " does not match the body", HTTP_BAD_REQUEST);
+		return false;
+	}
+	return true;
 }
 
 /* the tools come from a table fixed at build time, so they are listed once */
@@ -302,12 +402,12 @@ THandleStatus CMcpAPI::Hook_SendResponse(CyhookHandler *hh)
 	Json::Value msg;
 	if (!json_parse(hh->Body, msg))
 	{
-		error(hh, Json::Value(), RPC_PARSE_ERROR, "not JSON");
+		error(hh, Json::Value(), RPC_PARSE_ERROR, "not JSON", HTTP_BAD_REQUEST);
 		return HANDLED_READY;
 	}
 	if (!msg.isObject() || json_text(msg, "jsonrpc") != "2.0")
 	{
-		error(hh, Json::Value(), RPC_INVALID_REQUEST, "one JSON-RPC 2.0 message per request");
+		error(hh, Json::Value(), RPC_INVALID_REQUEST, "one JSON-RPC 2.0 message per request", HTTP_BAD_REQUEST);
 		return HANDLED_READY;
 	}
 	/* notifications and answers to the server take no reply */
@@ -320,23 +420,47 @@ THandleStatus CMcpAPI::Hook_SendResponse(CyhookHandler *hh)
 	const Json::Value &id = msg["id"];
 	const std::string method = json_text(msg, "method");
 	const Json::Value &params = msg["params"];
+	/* a client of 2025-06-18 and later names its version in the header too,
+	 * but only since 2026-07-28 in the request */
+	const std::string &said = hh->HeaderList["Mcp-Protocol-Version"];
+	bool own = method != "initialize" && ((params.isObject() && params["_meta"].isObject() && params["_meta"].isMember(META_VERSION))
+					      || (!said.empty() && !one_of(said, mcp_versions)));
+	if (own && !stateless(hh, id, method, params))
+		return HANDLED_READY;
+
+	int code = 0;
+	std::string message;
+	Json::Value result(Json::objectValue);
 	if (method == "initialize")
-		reply(hh, id, initialize(params));
-	else if (method == "ping")
-		reply(hh, id, Json::Value(Json::objectValue));
+		result = initialize(params);
+	else if (method == "ping" && !own)
+		result = Json::Value(Json::objectValue);
+	else if (method == "server/discover" && own)
+		result = discover();
 	else if (method == "tools/list")
-		reply(hh, id, toolsList());
+		result = toolsList();
 	else if (method == "tools/call")
-	{
-		int code = 0;
-		std::string message;
-		Json::Value result = toolsCall(params, code, message);
-		if (code)
-			error(hh, id, code, message);
-		else
-			reply(hh, id, result);
-	}
+		result = toolsCall(params, code, message);
 	else
-		error(hh, id, RPC_METHOD_NOT_FOUND, "no method " + method);
+	{
+		code = RPC_METHOD_NOT_FOUND;
+		message = "no method " + method;
+	}
+	if (code)
+	{
+		error(hh, id, code, message, own && code == RPC_METHOD_NOT_FOUND ? HTTP_NOT_FOUND : HTTP_OK);
+		return HANDLED_READY;
+	}
+	if (own)
+	{
+		result["resultType"] = "complete";
+		result["_meta"][META_SERVER] = server_info();
+		if (method != "tools/call")
+		{
+			result["ttlMs"] = MCP_CACHE_MS;
+			result["cacheScope"] = "public";
+		}
+	}
+	reply(hh, id, result);
 	return HANDLED_READY;
 }
