@@ -1,8 +1,8 @@
 /* Joyn: its player needs Media Source and EME, which the browser lacks. The
- * playlist the app fetches names the DASH manifest and the license address;
- * Neutrino plays that with Widevine, and the app is hidden meanwhile. Back
- * or exit ends it, and the app gets a back of its own to leave its player,
- * which has given up by then. */
+ * playlist the app fetches names the manifest and, for a protected stream, the
+ * license address; Neutrino plays that, and the app is hidden meanwhile. Back,
+ * exit or the end of the video ends it, and the app gets a back of its own to
+ * leave its player, which has given up by then. */
 (function () {
 	if (location.host != 'live.prd.ott.s.joyn.de')
 		return;
@@ -31,12 +31,20 @@
 		});
 	}
 
+	/* hidden until the app has left its player and the error it shows there */
+	function leave() {
+		playing = false;
+		setTimeout(backToApp, 0);
+		setTimeout(function () { show(true); }, 750);
+	}
+
 	function start(p) {
 		playing = true;
 		paused = false;
 		position = duration = 0;
 		show(false);
-		post('drm ' + p.licenseUrl + (p.certificateUrl ? ' ' + p.certificateUrl : ''));
+		if (p.licenseUrl)
+			post('drm ' + p.licenseUrl + (p.certificateUrl ? ' ' + p.certificateUrl : ''));
 		post('window full');
 		post('play ' + p.manifestUrl);
 	}
@@ -49,7 +57,8 @@
 			return answer;
 		return answer.then(function (r) {
 			r.clone().json().then(function (p) {
-				if (p && p.manifestUrl && p.licenseUrl && p.streamingFormat == 'dash')
+				/* protected is played as DASH only */
+				if (p && p.manifestUrl && (p.streamingFormat == 'dash' || !p.licenseUrl))
 					start(p);
 			}, function () {});
 			return r;
@@ -63,7 +72,9 @@
 			if (p[0] == 'position') {
 				position = Number(p[1]);
 				duration = Number(p[2]);
-			} else if (p[0] == 'ended' || p[0] == 'error') {
+			} else if (p[0] == 'ended') {
+				leave();
+			} else if (p[0] == 'error') {
 				playing = false;
 				show(true);
 			}
@@ -90,12 +101,8 @@
 		e.stopImmediatePropagation();
 		e.preventDefault();
 		if (BACK.indexOf(k) >= 0) {
-			playing = false;
 			post('stop');
-			/* hidden until the app has left its player and the error it
-			 * shows there */
-			setTimeout(backToApp, 0);
-			setTimeout(function () { show(true); }, 750);
+			leave();
 			return;
 		}
 		if ((BACKWARD.indexOf(k) >= 0 || FORWARD.indexOf(k) >= 0) && duration > 0) {
