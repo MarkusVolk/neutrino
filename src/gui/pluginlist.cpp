@@ -146,9 +146,6 @@ int CPluginsExec::exec(CMenuTarget *parent, const std::string &actionKey)
 	if (actionKey.empty())
 		return menu_return::RETURN_NONE;
 
-	//printf("CPluginsExec exec: %s\n", actionKey.c_str());
-	int sel = atoi(actionKey.c_str());
-
 	if (parent != NULL)
 		parent->hide();
 
@@ -158,8 +155,12 @@ int CPluginsExec::exec(CMenuTarget *parent, const std::string &actionKey)
 		g_RCInput->postMsg(CRCInput::RC_text, 0);
 		return menu_return::RETURN_EXIT;
 	}
-	else if (sel >= 0)
-		ret = g_Plugins->startPlugin(sel);
+
+	/* by the file name: menus built at the start outlive a reload of the plugins */
+	int sel = g_Plugins->find_plugin(actionKey);
+	if (sel < 0)
+		return menu_return::RETURN_REPAINT;
+	ret = g_Plugins->startPlugin(sel);
 
 	if (!g_Plugins->getScriptOutput().empty())
 		ShowMsg(LOCALE_PLUGINS_RESULT, g_Plugins->getScriptOutput(), CMsgBox::mbrBack, CMsgBox::mbBack, NEUTRINO_ICON_SHELL);

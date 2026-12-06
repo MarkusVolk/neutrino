@@ -549,7 +549,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 						neutrino_msg_t d_key = g_Plugins->getKey(count);
 						//printf("[neutrino usermenu] plugin %d, set key %d...\n", count, g_Plugins->getKey(count));
 						keyhelper.get(&key, &icon, d_key);
-						menu_item = new CMenuForwarder(g_Plugins->getName(count), true, NULL, CPluginsExec::getInstance(), to_string(count).c_str(), key, icon);
+						menu_item = new CMenuForwarder(g_Plugins->getName(count), true, NULL, CPluginsExec::getInstance(), g_Plugins->getFileName(count), key, icon);
 						menu_item->setHint(g_Plugins->getHintIcon(count), g_Plugins->getDescription(count));
 
 						menu->addItem(menu_item, false);
@@ -571,7 +571,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 					{
 						neutrino_msg_t d_key = g_Plugins->getKey(count);
 						keyhelper.get(&key, &icon, d_key);
-						menu_item = new CMenuForwarder(g_Plugins->getName(count), true, NULL, CPluginsExec::getInstance(), to_string(count).c_str(), key, icon);
+						menu_item = new CMenuForwarder(g_Plugins->getName(count), true, NULL, CPluginsExec::getInstance(), g_Plugins->getFileName(count), key, icon);
 						menu_item->setHint(g_Plugins->getHintIcon(count), g_Plugins->getDescription(count));
 						break;
 					}

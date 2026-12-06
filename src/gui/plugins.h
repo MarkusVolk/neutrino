@@ -95,7 +95,6 @@ class CPlugins
 		bool parseCfg(plugin *plugin_data);
 		void scanDir(const char *dir);
 		bool plugin_exists(const std::string &filename);
-		int find_plugin(const std::string &filename);
 		CPlugins::p_type_t getPluginType(int type);
 		int getPluginIntegration(int integration);
 		neutrino_msg_t getPluginKey(std::string key = "auto");
@@ -126,6 +125,7 @@ class CPlugins
 		};
 
 		void setPluginDir(const std::string &dir) { plugin_dir = dir; }
+		int find_plugin(const std::string &filename);
 
 		inline       int            getNumberOfPlugins(void)             const { return (int)plugin_list.size()               ; }
 		inline const char           *getName          (const int number) const { return plugin_list[number].name.c_str()      ; }
