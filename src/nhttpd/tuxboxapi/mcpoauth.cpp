@@ -539,6 +539,7 @@ static void metadata(CyhookHandler *hh, bool resource)
 		m["grant_types_supported"].append("authorization_code");
 		m["grant_types_supported"].append("refresh_token");
 		m["code_challenge_methods_supported"].append("S256");
+		m["authorization_response_iss_parameter_supported"] = true;
 		m["token_endpoint_auth_methods_supported"].append("none");
 		m["scopes_supported"].append("mcp");
 	}
@@ -626,6 +627,12 @@ static void do_register(CyhookHandler *hh)
 	json_reply(hh, HTTP_CREATED, out);
 }
 
+/* the client checks that the answer is from the server it asked (RFC 9207) */
+static std::string issuer(CyhookHandler *hh)
+{
+	return "&iss=" + url_encode(mcp_oauth::baseUrl(hh));
+}
+
 static std::string with_params(const std::string &uri, const std::string &params)
 {
 	return uri + (uri.find('?') == std::string::npos ? "?" : "&") + params;
@@ -671,7 +678,7 @@ static void do_authorize(CyhookHandler *hh)
 		page(hh, HTTP_BAD_REQUEST, "The return address is not registered for this client.");
 		return;
 	}
-	std::string back_state = state.empty() ? "" : "&state=" + url_encode(state);
+	std::string back_state = (state.empty() ? "" : "&state=" + url_encode(state)) + issuer(hh);
 	if (hh->ParamList["response_type"] != "code" || hh->ParamList["code_challenge"].empty()
 	    || hh->ParamList["code_challenge_method"] != "S256")
 	{
@@ -752,7 +759,7 @@ static void do_wait(CyhookHandler *hh)
 			id = value;
 		}
 	}
-	std::string back_state = c.state.empty() ? "" : "&state=" + url_encode(c.state);
+	std::string back_state = (c.state.empty() ? "" : "&state=" + url_encode(c.state)) + issuer(hh);
 	if (c.answer == PENDING)
 		page(hh, HTTP_OK, g_Locale->getText(LOCALE_ASSISTANT_CONSENT_WAIT), "/oauth/wait?id=" + id);
 	else if (c.answer == ALLOWED && id.empty())
