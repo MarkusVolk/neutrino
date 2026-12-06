@@ -2432,8 +2432,8 @@ static void clearBouquetChannels(CBouquetList *list)
    lists again everything they hold would name a freed object. Emptying them
    costs a reader that arrives in the window nothing it would not also see on
    a box whose bouquets are empty, which is a state every one of these lists
-   reaches anyway. The set is the one channelsInit() deletes and creates
-   again, so a list added there belongs here too. */
+   reaches anyway. The set is the one channelsInit() replaces, so a list
+   added there belongs here too. */
 void CNeutrinoApp::invalidateChannelLists(bool lock_held)
 {
 	/* Under the channel manager's own lock, although nothing here touches the
@@ -2470,30 +2470,20 @@ void CNeutrinoApp::invalidateChannelLists(bool lock_held)
 		CServiceManager::getInstance()->UnlockChannels();
 }
 
-void CNeutrinoApp::channelsInit(bool bOnly)
+/* Builds the lists of channelsInit(), which holds both locks of the channel
+   manager. The lists replaced go into the two vectors for it to delete. */
+void CNeutrinoApp::buildChannelLists(bool bOnly, std::vector<CChannelList *> &old_channel_lists, std::vector<CBouquetList *> &old_bouquet_lists)
 {
 	CBouquet* tmp;
 
-	printf("[neutrino] Creating channels lists...\n");
 	TIMER_START();
 
 	memset(tvsort, -1, sizeof(tvsort));
 	memset(radiosort, -1, sizeof(tvsort));
 
-	if(g_bouquetManager && g_bouquetManager->existsUBouquet(DEFAULT_BQ_NAME_FAV, true) == -1)
-		g_bouquetManager->addBouquet(DEFAULT_BQ_NAME_FAV, true, true);
-
-	if(TVbouquetList) delete TVbouquetList;
-	if(RADIObouquetList) delete RADIObouquetList;
-
-	if(TVfavList) delete TVfavList;
-	if(RADIOfavList) delete RADIOfavList;
-
-	if(TVchannelList) delete TVchannelList;
-	if(RADIOchannelList) delete RADIOchannelList;
-
-	if(TVwebList) delete TVwebList;
-	if(RADIOwebList) delete RADIOwebList;
+	old_channel_lists.insert(old_channel_lists.end(), { TVchannelList, RADIOchannelList });
+	old_bouquet_lists.insert(old_bouquet_lists.end(), { TVbouquetList, RADIObouquetList,
+			TVfavList, RADIOfavList, TVwebList, RADIOwebList, AllFavBouquetList });
 
 	TVchannelList = new CChannelList(g_Locale->getText(LOCALE_CHANNELLIST_HEAD), false, true);
 	TVbouquetList = new CBouquetList(g_Locale->getText(LOCALE_CHANNELLIST_PROVS));
@@ -2525,8 +2515,7 @@ void CNeutrinoApp::channelsInit(bool bOnly)
 
 	/* unless we will do real channel delete from allchans, needed once ? */
 	if(!bOnly) {
-		if(TVallList) delete TVallList;
-		if(RADIOallList) delete RADIOallList;
+		old_bouquet_lists.insert(old_bouquet_lists.end(), { TVallList, RADIOallList, TVsatList, RADIOsatList });
 
 		TVallList = new CBouquetList(g_Locale->getText(LOCALE_CHANNELLIST_HEAD));
 		tmp = TVallList->addBouquet(g_Locale->getText(LOCALE_CHANNELLIST_HEAD));
@@ -2536,9 +2525,7 @@ void CNeutrinoApp::channelsInit(bool bOnly)
 		tmp = RADIOallList->addBouquet(g_Locale->getText(LOCALE_CHANNELLIST_HEAD));
 		tmp->channelList->SetChannelList(&RADIOchannelList->getChannels());
 
-		if(TVsatList) delete TVsatList;
 		TVsatList = new CBouquetList(g_Locale->getText(LOCALE_CHANNELLIST_SATS));
-		if(RADIOsatList) delete RADIOsatList;
 		RADIOsatList = new CBouquetList(g_Locale->getText(LOCALE_CHANNELLIST_SATS));
 
 		/* all TV / RADIO channels per satellite */
@@ -2651,7 +2638,6 @@ void CNeutrinoApp::channelsInit(bool bOnly)
 		TIMER_STOP("[neutrino] sats took");
 	}
 
-	delete AllFavBouquetList;
 	AllFavBouquetList = new CBouquetList(g_Locale->getText(LOCALE_CHANNELLIST_FAVS));
 	/* Favorites and providers bouquets */
 	tvi = ri = 0;
@@ -2702,6 +2688,36 @@ void CNeutrinoApp::channelsInit(bool bOnly)
 	TIMER_STOP("[neutrino] took");
 
 	SetChannelMode(lastChannelMode);
+}
+
+void CNeutrinoApp::channelsInit(bool bOnly)
+{
+	printf("[neutrino] Creating channels lists...\n");
+
+	/* takes the channel lock itself */
+	if(g_bouquetManager && g_bouquetManager->existsUBouquet(DEFAULT_BQ_NAME_FAV, true) == -1)
+		g_bouquetManager->addBouquet(DEFAULT_BQ_NAME_FAV, true, true);
+
+	/* deleted after the hold: deleting a CChannelList also tears down the
+	   header and the mini TV that all lists share */
+	std::vector<CChannelList *> old_channel_lists;
+	std::vector<CBouquetList *> old_bouquet_lists;
+
+	/* One hold of the load lock and then the channel lock, the order
+	   LoadServices() takes them in: while the lists are built and published no
+	   reload can free a channel they point to, and no reader that holds the
+	   channel lock can meet a list half built. */
+	{
+		CServiceManager::LoadGuard load_guard;
+		CServiceManager::ChannelGuard guard;
+		buildChannelLists(bOnly, old_channel_lists, old_bouquet_lists);
+	}
+
+	for (CBouquetList *list : old_bouquet_lists)
+		delete list;
+	for (CChannelList *list : old_channel_lists)
+		delete list;
+
 	CEpgScan::getInstance()->ConfigureEIT();
 
 	/* one-shot retry when remote webchannel sources failed during boot,

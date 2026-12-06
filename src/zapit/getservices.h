@@ -94,8 +94,9 @@ class CServiceManager
 
 		/* LoadServices has an entry point on the zapit thread and one on the
 		 * GUI thread, and the scan lists it reads first are outside
-		 * channels_mutex. Taken by that function alone, and always before
-		 * channels_mutex. */
+		 * channels_mutex. It holds this for its whole run, and the GUI's
+		 * channelsInit() holds it, through LoadGuard, while it builds its
+		 * lists. Always taken before channels_mutex, never under it. */
 		OpenThreads::Mutex service_load_mutex;
 
 		bool keep_numbers;
@@ -184,6 +185,18 @@ class CServiceManager
 			private:
 				ChannelGuard(const ChannelGuard &);
 				ChannelGuard & operator=(const ChannelGuard &);
+		};
+
+		/* service_load_mutex for a scope, for channelsInit(): declared
+		 * right before a ChannelGuard */
+		class LoadGuard
+		{
+			public:
+				LoadGuard() { CServiceManager::getInstance()->service_load_mutex.lock(); }
+				~LoadGuard() { CServiceManager::getInstance()->service_load_mutex.unlock(); }
+			private:
+				LoadGuard(const LoadGuard &);
+				LoadGuard & operator=(const LoadGuard &);
 		};
 
 		/* Snapshots, so a caller cannot keep a pointer into a map that the

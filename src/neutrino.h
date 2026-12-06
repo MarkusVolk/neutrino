@@ -43,6 +43,7 @@
 #include <future>
 #include <map>
 #include <string>
+#include <vector>
 
 #define ANNOUNCETIME (1 * 60)
 
@@ -55,6 +56,7 @@
 class CFrameBuffer;
 class CConfigFile;
 class CScanSettings;
+class CBouquetList;
 
 class CNeutrinoApp : public CMenuTarget, CChangeObserver, public sigc::trackable
 {
@@ -82,6 +84,8 @@ public:
 
 private:
 	CFrameBuffer * frameBuffer;
+
+	void buildChannelLists(bool bOnly, std::vector<CChannelList *> &old_channel_lists, std::vector<CBouquetList *> &old_bouquet_lists);
 
 	CMenuWidget			*mainMenu;
 	CConfigFile			configfile;

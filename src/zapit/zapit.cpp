@@ -1503,12 +1503,10 @@ bool CZapit::PrepareChannels()
 	INFO("LoadServices: success");
 
 	/* LoadServices above has destroyed every CZapitChannel, and emptied the
-	   lists that borrow from them before it did. The application's lists are
-	   only rebuilt once the main loop gets to EVT_SERVICES_CHANGED; a
-	   channelsInit() still running on the main loop from an earlier reload
-	   takes no lock, so channels it read from the bouquets or the map before
-	   the reload freed them may have gone into the lists since. They are
-	   emptied once more here rather than left with whatever that took. */
+	   lists that borrow from them before it did. channelsInit() on the main
+	   loop builds them under the same locks, so no freed channel can have got
+	   into them; but it may have published new lists since, and their
+	   bouquets then borrow the ones loadBouquets() frees below. */
 	CNeutrinoApp::getInstance()->invalidateChannelLists();
 
 	g_bouquetManager->loadBouquets();
