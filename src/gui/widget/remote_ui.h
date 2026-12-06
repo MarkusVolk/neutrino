@@ -95,6 +95,17 @@ class CRemoteUi
 				~Guard();
 		};
 
+		/* while one lives, the dialogs open before it are off the screen
+		 * and count as closed: a video plays over the menu it was started
+		 * from, and the keys go to the player */
+		class Cover
+		{
+			private:
+				int id;
+			public:
+				Cover();
+				~Cover();
+		};
 		/* the dialogs opened while one lives, such as a consent, are
 		 * answered by the viewer, never by a remote client; with
 		 * gives_access not by the keys of a web remote control either,

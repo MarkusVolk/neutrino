@@ -39,11 +39,13 @@ namespace
 	{
 		CRemoteUi *ui;
 		bool viewer_only;
+		int cover;	/* which Cover hides it, 0 for none */
 	};
 }
 
 static std::vector<open_dialog> open_dialogs;
 static int viewer_only = 0;
+static int covers = 0;
 static std::mutex key_lock;
 static int keys_refused = 0;	/* under key_lock */
 static bool pin_blocked = false;	/* under key_lock */
@@ -63,12 +65,12 @@ bool CRemoteUi::remoteInput(const std::string &, std::string &error)
 
 CRemoteUi *CRemoteUi::top()
 {
-	return open_dialogs.empty() ? NULL : open_dialogs.back().ui;
+	return open_dialogs.empty() || open_dialogs.back().cover ? NULL : open_dialogs.back().ui;
 }
 
 bool CRemoteUi::viewerOnly()
 {
-	return !open_dialogs.empty() && open_dialogs.back().viewer_only;
+	return top() && open_dialogs.back().viewer_only;
 }
 
 static std::string lower_text(std::string s)
@@ -104,12 +106,12 @@ int CRemoteUi::match(const std::vector<std::string> &names, const std::string &w
 
 bool CRemoteUi::readOnly()
 {
-	return !open_dialogs.empty() && open_dialogs.back().ui->remoteReadOnly();
+	return top() && top()->remoteReadOnly();
 }
 
 CRemoteUi::Guard::Guard(CRemoteUi *u) : ui(u)
 {
-	open_dialog d = { ui, viewer_only > 0 };
+	open_dialog d = { ui, viewer_only > 0, 0 };
 	open_dialogs.push_back(d);
 }
 
@@ -120,6 +122,21 @@ CRemoteUi::Guard::~Guard()
 			open_dialogs.erase(it);
 			break;
 		}
+}
+
+CRemoteUi::Cover::Cover() : id(++covers)
+{
+	for (size_t i = 0; i < open_dialogs.size(); i++)
+		if (!open_dialogs[i].cover)
+			open_dialogs[i].cover = id;
+}
+
+CRemoteUi::Cover::~Cover()
+{
+	for (size_t i = 0; i < open_dialogs.size(); i++)
+		if (open_dialogs[i].cover == id)
+			open_dialogs[i].cover = 0;
+	covers--;
 }
 
 bool CRemoteUi::pressKey(const std::function<bool()> &press)

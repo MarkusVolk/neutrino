@@ -3043,6 +3043,7 @@ void CMoviePlayerGui::Pause(bool b)
 
 void CMoviePlayerGui::PlayFile(void)
 {
+	CRemoteUi::Cover cover;
 	PlayFileStart();
 	PlayFileLoop();
 	bool repeat = (repeat_mode == REPEAT_OFF);
