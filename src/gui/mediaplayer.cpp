@@ -54,6 +54,7 @@
 #include <driver/screen_max.h>
 
 #include <system/debug.h>
+#include <system/helpers.h>
 #include <hardware/video.h>
 extern cVideo *videoDecoder;
 
@@ -129,6 +130,11 @@ int CMediaPlayerMenu::exec(CMenuTarget *parent, const std::string &actionKey)
 		CInfoClock::getInstance()->enableInfoClock(true);
 		return res;
 	}
+
+	/* the drives are up by the time an entry is chosen */
+	hdd_wakeup_async(g_settings.network_nfs_recordingdir);
+	if (g_settings.network_nfs_moviedir != g_settings.network_nfs_recordingdir)
+		hdd_wakeup_async(g_settings.network_nfs_moviedir);
 
 	int res = initMenuMedia();
 

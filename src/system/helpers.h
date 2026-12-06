@@ -148,6 +148,8 @@ bool exec_initscript(std::string script, std::string command = "start", std::str
 std::string backtick(std::string command);
 
 bool hdd_get_standby(const char *fname);
+/* starts a sleeping drive and returns at once */
+void hdd_wakeup_async(const std::string &dir);
 void hdd_flush(const char *fname);
 
 std::string getPathName(std::string &path);

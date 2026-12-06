@@ -45,6 +45,7 @@
 #include <dirent.h>
 #include <stdarg.h>
 #include <algorithm>
+#include <thread>
 #include <mntent.h>
 #include <fstream>
 #include <linux/hdreg.h>
@@ -1754,7 +1755,9 @@ static int hdd_open_dev(const char *fname)
 		return fd;
 	}
 
-	while ((mnt = getmntent(fp)) != NULL)
+	struct mntent entry;
+	char text[PATH_MAX * 2];
+	while ((mnt = getmntent_r(fp, &entry, text, sizeof(text))) != NULL)
 	{
 		if (stat(mnt->mnt_fsname, &st) != 0)
 			continue;
@@ -1792,6 +1795,27 @@ bool hdd_get_standby(const char *fname)
 		close(fd);
 	}
 	return standby;
+}
+
+/* A drive behind a USB bridge does not say whether it sleeps, and waiting for it holds
+   up the menus. One block read past the page cache starts it; nobody waits for the read. */
+void hdd_wakeup_async(const std::string &dir)
+{
+	if (dir.empty())
+		return;
+	std::thread([dir] {
+		int fd = hdd_open_dev(dir.c_str());
+		if (fd < 0)
+			return;
+		void *block = NULL;
+		if (fcntl(fd, F_SETFL, O_DIRECT) == 0 && posix_memalign(&block, 4096, 4096) == 0)
+		{
+			if (pread(fd, block, 4096, 0) < 0)
+				perror("[hdd] wakeup");
+			free(block);
+		}
+		close(fd);
+	}).detach();
 }
 
 void hdd_flush(const char *fname)
