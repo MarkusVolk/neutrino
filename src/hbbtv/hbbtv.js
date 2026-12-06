@@ -661,8 +661,92 @@
 		}
 	};
 
+	/* A site's script may name what its page offers, for a remote client to
+	 * choose from without keys: window.__neutrinoSite = { entries: function ()
+	 * giving [{ title, kind, group }], open: function (entry), and where the
+	 * site can, search: function (text) and busy: function () telling that
+	 * entries are on their way. */
+	var ENTRIES = 150;
+	var entries = [];
+
+	function entryName(e, n) {
+		return n + '. ' + e.title + (e.kind ? ' (' + e.kind + ')' : '');
+	}
+
+	function listEntries(out) {
+		var site = window.__neutrinoSite, all = [];
+		try {
+			all = site.entries() || [];
+			if (out && site.busy && site.busy())
+				out.push('Entries are loading.');
+		} catch (e) {
+		}
+		entries = all;
+		if (!out || !entries.length)
+			return;
+		out.push('Entries, to open with tv_select by number or name' + (site.search ? '; tv_input searches' : '') + ':');
+		var group;
+		entries.slice(0, ENTRIES).forEach(function (e, i) {
+			if (e.group !== group) {
+				group = e.group;
+				if (group)
+					out.push(group + ':');
+			}
+			out.push(' ' + entryName(e, i + 1));
+		});
+		if (all.length > ENTRIES)
+			out.push(' ... and ' + (all.length - ENTRIES) + ' more, to open by name');
+	}
+
+	/* the answers are for the client: nothing when done, else why not */
+	window.__neutrinoSelect = function (answer) {
+		var site = window.__neutrinoSite;
+		/* the numbers are those of the list the client read */
+		if (site && !entries.length)
+			listEntries(null);
+		if (!site || !entries.length)
+			return 'this page names no entries; it takes ok, back and the keys of tv_key';
+		var want = String(answer).trim().toLowerCase(), found = [];
+		entries.forEach(function (e, i) {
+			if (e.title.toLowerCase() == want)
+				found.push(i);
+		});
+		if (!found.length && /^\d+$/.test(want) && want >= 1 && want <= entries.length)
+			found.push(want - 1);
+		if (!found.length)
+			entries.forEach(function (e, i) {
+				if (e.title.toLowerCase().indexOf(want) >= 0)
+					found.push(i);
+			});
+		if (!found.length)
+			return 'no entry "' + answer + '"; tv_screen lists them';
+		if (found.length > 1)
+			return '"' + answer + '" fits several, take a number: ' + found.slice(0, 10).map(function (i) {
+				return entryName(entries[i], i + 1) + (entries[i].group ? ' in ' + entries[i].group : '');
+			}).join(', ');
+		try {
+			site.open(entries[found[0]]);
+		} catch (e) {
+			return 'the page could not open it: ' + e;
+		}
+		return '';
+	};
+
+	window.__neutrinoInput = function (text) {
+		var site = window.__neutrinoSite;
+		if (!site || !site.search)
+			return 'this page takes no text; its own search works with the keys of tv_key';
+		try {
+			site.search(String(text));
+		} catch (e) {
+			return 'the page could not search: ' + e;
+		}
+		return '';
+	};
+
 	/* what a remote client reads with tv_screen: the page, what the
-	 * application highlights and the text on screen */
+	 * application highlights, the entries a site's script names and the text
+	 * on screen */
 	window.__neutrinoScreen = function () {
 		function text(el) {
 			return (el.innerText || '').replace(/\s+/g, ' ').trim();
@@ -702,9 +786,14 @@
 		}
 		if (heading)
 			out.push('Heading: ' + heading);
+		entries = [];
+		if (window.__neutrinoSite)
+			listEntries(out);
+		/* with entries the text is what describes them */
+		var most = entries.length ? 600 : 2000;
 		var body = document.body ? document.body.innerText.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() : '';
-		if (body.length > 2000)
-			body = body.substr(0, 2000) + ' ...';
+		if (body.length > most)
+			body = body.substr(0, most) + ' ...';
 		if (body)
 			out.push('Text:\n' + body);
 		return out.join('\n');

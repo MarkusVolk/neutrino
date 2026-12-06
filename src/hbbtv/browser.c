@@ -420,14 +420,12 @@ static void control_send(const char *line)
 	g_free(l);
 }
 
-/* the screen text for Neutrino, on one line */
-static void screen_ready(GObject *object, GAsyncResult *result, gpointer data)
+/* a text of the page for Neutrino, on one line */
+static void reply(const char *what, JSCValue *value)
 {
-	JSCValue *value = webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(object), result, NULL);
 	char *text = value && jsc_value_is_string(value) ? jsc_value_to_string(value) : g_strdup("");
-	GString *line = g_string_new("screen ");
+	GString *line = g_string_new(what);
 
-	(void)data;
 	for (const char *p = text; *p; p++) {
 		if (*p == '\n')
 			g_string_append(line, "\\n");
@@ -443,10 +441,39 @@ static void screen_ready(GObject *object, GAsyncResult *result, gpointer data)
 		g_object_unref(value);
 }
 
+static void screen_ready(GObject *object, GAsyncResult *result, gpointer data)
+{
+	(void)data;
+	reply("screen ", webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(object), result, NULL));
+}
+
+static void answer_ready(GObject *object, GAsyncResult *result, gpointer data)
+{
+	JSCValue *value = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(object), result, NULL);
+
+	(void)data;
+	if (value)
+		reply("answer ", value);
+	else
+		control_send("answer the page did not take it");
+}
+
+/* what a remote client chose or typed, for the script of the page */
+static void ask_page(const char *function, const char *text)
+{
+	GVariantDict arguments;
+
+	g_variant_dict_init(&arguments, NULL);
+	g_variant_dict_insert(&arguments, "text", "s", text);
+	webkit_web_view_call_async_javascript_function(view, function, -1, g_variant_dict_end(&arguments),
+		NULL, NULL, NULL, answer_ready, NULL);
+}
+
 /* "key <code>" is a key Neutrino got from a remote client, a whole press;
  * "key <code> <value>" one event of the keyboard of a window, as an input
  * device gives it. Codes are those of the input devices. "describe" asks
- * for the screen text */
+ * for the screen text, "select <entry>" and "input <text>" are for the
+ * entries a page names there and get an "answer" */
 static void control_line(const char *line)
 {
 	if (g_str_has_prefix(line, "key ")) {
@@ -462,6 +489,10 @@ static void control_line(const char *line)
 	} else if (g_strcmp0(line, "describe") == 0) {
 		webkit_web_view_evaluate_javascript(view, "window.__neutrinoScreen ? window.__neutrinoScreen() : document.title",
 			-1, NULL, NULL, NULL, screen_ready, NULL);
+	} else if (g_str_has_prefix(line, "select ")) {
+		ask_page("return window.__neutrinoSelect(text);", line + 7);
+	} else if (g_str_has_prefix(line, "input ")) {
+		ask_page("return window.__neutrinoInput(text);", line + 6);
 	} else {
 		char *quoted = g_strescape(line, NULL);
 		char *script = g_strdup_printf("window.__neutrinoMedia && window.__neutrinoMedia(\"%s\");", quoted);

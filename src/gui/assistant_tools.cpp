@@ -219,7 +219,8 @@ static const struct
 		"tv_hbbtv",
 		"Open the HbbTV application of the running channel: without app the one the red key opens, "
 		"else the one with that name or number as tv_status lists them. close ends the open one. While "
-		"one is open, tv_screen reads it and tv_key operates it.",
+		"one is open, tv_screen reads it and tv_key operates it. A page that lists entries, as some "
+		"media libraries do, takes tv_select and, where it says so, tv_input as its search.",
 		"{\"type\":\"object\",\"properties\":{"
 		"\"app\":{\"type\":\"string\",\"description\":\"name or number of an application\"},"
 		"\"close\":{\"type\":\"boolean\"}}}"
@@ -250,8 +251,9 @@ static const struct
 	},
 	{
 		"tv_select",
-		"Choose an entry of the open menu by its number or its name, like moving there and pressing OK, "
-		"or answer the open message box: yes, no, ok, cancel or back.",
+		"Choose an entry of the open menu, or of the open page where tv_screen lists entries, by its "
+		"number or its name, like moving there and pressing OK, or answer the open message box: yes, no, "
+		"ok, cancel or back.",
 		"{\"type\":\"object\",\"properties\":{"
 		"\"choice\":{\"type\":\"string\",\"description\":\"number or name of the entry, or the answer\"}},"
 		"\"required\":[\"choice\"]}"

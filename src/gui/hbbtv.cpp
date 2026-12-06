@@ -7,14 +7,17 @@
 	ends, the channel changes or the box leaves the mode it started in. Keys of remote
 	clients go to the browser as "key <code>" (codes of the input device);
 	for tv_screen it answers "describe" with "screen <text>", where the text
-	has its newlines and backslashes escaped.
+	has its newlines and backslashes escaped. A page whose script names
+	entries there takes "select <entry>" and "input <text>" and says what
+	speaks against it with "answer <text>".
 
 	The application's videos are played by the box: the browser sends lines
-	such as "play <url>", "pause", "resume", "seek <ms>", "stop" and
-	"window <x> <y> <w> <h>" (in the application's 1280x720) or "window full"
-	over a socket on its fd 3, and gets "position <ms> <ms> playing|paused",
-	"ended" and "error" back. A page's script may ask for "resolve <arg>" and
-	"prepare" instead, see CHbbtvPage. "input" says a key was pressed, for
+	such as "play <url>", "pause", "resume", "seek <ms>", "stop", "title
+	<text>" for what the next play is and "window <x> <y> <w> <h>" (in the
+	application's 1280x720) or "window full" over a socket on its fd 3, and
+	gets "position <ms> <ms> playing|paused", "ended" and "error" back. A
+	page's script may ask for "resolve <arg>" and "prepare" instead, see
+	CHbbtvPage. "input" says a key was pressed, for
 	the inactivity timer. "load started|finished|failed <address>" and
 	"exit key|page|crash" tell a remote client when a page is there and why
 	the browser ended.
@@ -254,6 +257,8 @@ class CHbbtvControl
 		std::string input;
 		std::string screen_text;
 		bool screen_new;
+		std::string answer_text;
+		bool answer_new;
 		/* "load started|finished|failed <address>" and "exit <why>" */
 		bool page_loading;
 		std::string page_failed;
@@ -280,6 +285,8 @@ class CHbbtvControl
 		std::string highlighted;
 		std::string heading;
 		std::string play_title;
+		/* "title <text>": what the next play is, from a page that knows it */
+		std::string next_title;
 		int play_position;
 		int play_duration;
 		int64_t next_display;
@@ -287,6 +294,13 @@ class CHbbtvControl
 		/* after a key: once the page reacted, and once more for a slow one */
 		int64_t quick_describe[2];
 		bool displayed;
+
+		static std::string clock(int ms)
+		{
+			char buf[32];
+			snprintf(buf, sizeof(buf), "%d:%02d:%02d", ms / 3600000, ms / 60000 % 60, ms / 1000 % 60);
+			return buf;
+		}
 
 		static std::string screen_line(const std::string &text, const std::string &key)
 		{
@@ -326,8 +340,11 @@ class CHbbtvControl
 			 * unless that is a button: then the page's heading is */
 			if (!title.empty())
 				play_title = title;
+			else if (!next_title.empty())
+				play_title = next_title;
 			else
 				play_title = highlighted.size() <= 20 && !heading.empty() ? heading : highlighted;
+			next_title.clear();
 			play_position = play_duration = 0;
 			if (!drm_license.empty())
 			{
@@ -483,6 +500,20 @@ class CHbbtvControl
 			CVolume::getInstance()->setVolumeExt(std::min(100, std::max(0, vol)));
 		}
 
+		/* a text of the page as the browser puts it on one line */
+		static std::string text(const std::string &line)
+		{
+			std::string t;
+			for (size_t i = 0; i < line.size(); i++)
+			{
+				if (line[i] == '\\' && i + 1 < line.size())
+					t += line[++i] == 'n' ? '\n' : line[i];
+				else
+					t += line[i];
+			}
+			return t;
+		}
+
 		void command(const std::string &line)
 		{
 			std::string cmd = line.substr(0, line.find(' '));
@@ -490,20 +521,18 @@ class CHbbtvControl
 			cPlayback *playback = CMoviePlayerGui::getPlayback();
 			if (cmd == "screen")
 			{
-				screen_text.clear();
-				for (size_t i = 0; i < args.size(); i++)
-				{
-					if (args[i] == '\\' && i + 1 < args.size())
-						screen_text += args[++i] == 'n' ? '\n' : args[i];
-					else
-						screen_text += args[i];
-				}
+				screen_text = text(args);
 				screen_new = true;
 				page_title = screen_line(screen_text, "Page: ");
 				std::string marked = screen_line(screen_text, "Highlighted: ");
 				highlighted = marked.substr(0, marked.find(" | "));
 				heading = screen_line(screen_text, "Heading: ");
 				next_display = 0;
+			}
+			else if (cmd == "answer")
+			{
+				answer_text = text(args);
+				answer_new = true;
 			}
 			else if (cmd == "pressed")
 			{
@@ -524,6 +553,8 @@ class CHbbtvControl
 				if (args[0] != '/' && strncasecmp(args.c_str(), "file:", 5))
 					play(args);
 			}
+			else if (cmd == "title")
+				next_title = args;
 			else if (cmd == "drm")
 			{
 				size_t sp = args.find(' ');
@@ -573,7 +604,7 @@ class CHbbtvControl
 		}
 
 	public:
-		CHbbtvControl(int control, const CHbbtvPage *page) : fd(control), active(false), paused(false), next_report(0), screen_new(false),
+		CHbbtvControl(int control, const CHbbtvPage *page) : fd(control), active(false), paused(false), next_report(0), screen_new(false), answer_new(false),
 			page_loading(true), loaded(false), keep(page != NULL), resolver(page ? page->resolver : ""), resolving(0), resolving_fd(-1), resolve_plays(false), skip_last(-1),
 			widevine_off(false), play_position(0), play_duration(0), next_display(0), next_describe(0), displayed(false)
 		{
@@ -606,22 +637,45 @@ class CHbbtvControl
 			send(line);
 		}
 
-		/* what the application shows; the browser gets a second for it */
-		std::string screen()
+		/* the browser gets a second to answer */
+		bool wait(const bool &arrived)
 		{
-			screen_new = false;
-			send("describe");
 			int64_t until = time_monotonic_ms() + 1000;
-			while (!screen_new && time_monotonic_ms() < until)
+			while (!arrived && time_monotonic_ms() < until)
 			{
 				struct pollfd p = { fd, POLLIN, 0 };
 				poll(&p, 1, 50);
 				if (!read())
 					break;
 			}
+			return arrived;
+		}
+
+		/* what the application shows */
+		std::string screen()
+		{
+			screen_new = false;
+			send("describe");
 			std::string state = page_loading ? "The page is loading.\n" :
 					    !page_failed.empty() ? "Loading " + page_failed + " failed.\n" : "";
-			return state + (screen_new ? screen_text : "The application does not answer.");
+			if (loaded)
+				state += "Plays: " + play_title + (play_title.empty() ? "" : ", ") + clock(play_position) +
+					 (play_duration > 0 ? " of " + clock(play_duration) : "") + (paused ? ", paused" : "") + "\n";
+			return state + (wait(screen_new) ? screen_text : "The application does not answer.");
+		}
+
+		/* "select <entry>" or "input <text>" for the entries the page
+		 * names on its screen; what it says against it is the error */
+		bool ask(const std::string &what, const std::string &value, std::string &error)
+		{
+			std::string line = what + " " + value;
+			for (size_t i = 0; i < line.size(); i++)
+				if ((unsigned char)line[i] < ' ')
+					line[i] = ' ';
+			answer_new = false;
+			send(line);
+			error = wait(answer_new) ? answer_text : "The application does not answer.";
+			return error.empty();
 		}
 
 		const std::string &exitWhy() const
@@ -631,7 +685,9 @@ class CHbbtvControl
 
 		/* answers the clients whose page loaded and shows the same twice in
 		 * a row; one that never holds still, a clock or a ticker, gets a
-		 * second, and one without a word yet, a splash screen, all its time.
+		 * second, and one without a word yet that plays nothing, a splash
+		 * screen, or one whose script says that its entries are on their
+		 * way, all its time.
 		 * What a key began may show late, so a page that did not change gets
 		 * QUIET_MS before that counts as its answer */
 		void settle()
@@ -654,7 +710,8 @@ class CHbbtvControl
 					if (!w.calm)
 						w.calm = now;
 					std::string text = screen();
-					bool blank = text.find("\nText:\n") == std::string::npos;
+					bool blank = (!loaded && text.find("\nText:\n") == std::string::npos) ||
+						     text.find("\nEntries are loading.\n") != std::string::npos;
 					bool same = w.looked && text == w.last;
 					w.changed |= w.looked && !same;
 					if (blank || (!same && now - w.calm < 1000) || (same && !w.changed && now - w.calm < QUIET_MS))
@@ -870,19 +927,31 @@ static pid_t spawn(const std::string &url, const std::string &channel, const std
 	return pid;
 }
 
-/* ok goes to the application, back is its back key, exit ends it */
+/* ok goes to the application, back is its back key, exit ends it; anything
+ * else is an entry its page names, and a text is for its search */
 class CHbbtvView : public CRemoteView
 {
+	private:
+		CHbbtvControl &link;
+
 	public:
-		CHbbtvView(const std::string &title, text_fn text) : CRemoteView(title, text) {}
+		CHbbtvView(const std::string &title, CHbbtvControl &control, text_fn text) : CRemoteView(title, text), link(control) {}
 		bool remoteSelect(const std::string &what, std::string &error)
 		{
-			if (what == "back" || what == "Back")
+			std::string want = what;
+			std::transform(want.begin(), want.end(), want.begin(), ::tolower);
+			if (want == "back")
 			{
 				g_RCInput->postMsg(CRCInput::RC_back, 0);
 				return true;
 			}
-			return CRemoteView::remoteSelect(what, error);
+			if (want == "ok" || want == "exit")
+				return CRemoteView::remoteSelect(what, error);
+			return link.ask("select", what, error);
+		}
+		bool remoteInput(const std::string &text, std::string &error)
+		{
+			return link.ask("input", text, error);
 		}
 };
 
@@ -972,7 +1041,7 @@ void CHbbtv::run(const CAitApp &ait_app, t_channel_id id, const std::string &cha
 	bool pending = false;
 	bool power_off = false;
 	neutrino_msg_t repost = 0;
-	CHbbtvView *view = new CHbbtvView("HbbTV " + (ait_app.name.empty() ? url : ait_app.name), [&link] {
+	CHbbtvView *view = new CHbbtvView("HbbTV " + (ait_app.name.empty() ? url : ait_app.name), link, [&link] {
 		return link.screen() + "\nKeys go to the application with tv_key; back is its back key, exit "
 		       "or tv_hbbtv with close ends it.";
 	});

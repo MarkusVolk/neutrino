@@ -43,26 +43,127 @@
 		paused = false;
 		position = duration = 0;
 		show(false);
+		var title = titles[(/future-player\/(?:live\/)?([^\/?]+)/.exec(location.hash) || [])[1]];
+		if (title)
+			post('title ' + title);
 		if (p.licenseUrl)
 			post('drm ' + p.licenseUrl + (p.certificateUrl ? ' ' + p.certificateUrl : ''));
 		post('window full');
 		post('play ' + p.manifestUrl);
 	}
 
-	var fetch0 = window.fetch;
+	/* the names of what the lists of the app hold, by id: its tiles show
+	 * pictures */
+	var titles = {}, types = {};
+	function learn(o, depth) {
+		if (!o || typeof o != 'object' || depth > 14)
+			return;
+		if (typeof o.id == 'string' && typeof o.title == 'string' && o.__typename) {
+			titles[o.id] = (o.series && o.series.title ? o.series.title + ': ' : '') + o.title;
+			types[o.id] = o.__typename;
+		}
+		for (var k in o)
+			learn(o[k], depth + 1);
+	}
+
+	var fetch0 = window.fetch, asking = 0;
 	window.fetch = function (input) {
 		var url = String(input && input.url ? input.url : input);
 		var answer = fetch0.apply(this, arguments);
-		if (!/\/playlist(\?|$)/.test(url))
+		var playlist = /\/playlist(\?|$)/.test(url);
+		if (!playlist && !/\/graphql(\?|$)/.test(url))
 			return answer;
+		if (!playlist)
+			asking++;
 		return answer.then(function (r) {
 			r.clone().json().then(function (p) {
+				if (!playlist)
+					learn(p, 0);
 				/* protected is played as DASH only */
-				if (p && p.manifestUrl && (p.streamingFormat == 'dash' || !p.licenseUrl))
+				else if (p && p.manifestUrl && (p.streamingFormat == 'dash' || !p.licenseUrl))
 					start(p);
-			}, function () {});
+			}, function () {}).then(function () {
+				if (!playlist)
+					asking--;
+			});
 			return r;
+		}, function (e) {
+			if (!playlist)
+				asking--;
+			throw e;
 		});
+	};
+
+	/* For a remote client: what the page offers to go to. The app takes a
+	 * click on anything its keys can reach, and a search by its address. */
+	var LANE = 12;
+	var KINDS = { Series: 'series', Movie: 'movie', Episode: 'episode', Brand: 'live', Livestream: 'live', Compilation: 'series' };
+
+	function lines(el) {
+		return (el.innerText || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+	}
+
+	function entry(el) {
+		var id = decodeURIComponent(el.getAttribute('data-focus-id') || '');
+		var type = el.getAttribute('data-asset-type');
+		var text = lines(el);
+		if (el.getAttribute('data-skeleton') == 'true' || /^\$\$|^bookmark-button|^search-input$/.test(id))
+			return null;
+		if (/^(top-)?navigation-item-/.test(id))
+			return { title: text.join(' '), group: 'Sections' };
+		if (id == 'play-button')
+			return { title: text.join(' '), kind: 'play', group: 'This title' };
+		var asset = el.getAttribute('data-test-assetid') || id.substr(id.lastIndexOf('-') + 1);
+		var name = titles[asset];
+		if (!type && !name)
+			return { title: text.join(' '), group: /^tab-/.test(id) ? 'This title' : /^Staffel \d/.test(text[0]) ? 'Seasons' : 'More' };
+		type = type || types[asset];
+		var lane = el.closest('[data-lane-type]');
+		var head = lane && lane.firstElementChild;
+		if (type == 'Episode')
+			name = text.filter(function (l) { return /^\d+: /.test(l); })[0] || name;
+		return { title: name || text.join(', '), kind: KINDS[type], lane: lane,
+			group: type == 'Episode' ? 'Episodes' : head && !head.querySelector('[data-focus-id]') && lines(head)[0] ||
+				(lane ? 'Highlights' : 'Found') };
+	}
+
+	window.__neutrinoSite = {
+		entries: function () {
+			var out = [], seen = {}, lane, inLane = 0;
+			if (playing)
+				return out;
+			var list = document.querySelectorAll('[data-focus-focusable-item]');
+			for (var i = 0; i < list.length; i++) {
+				var e = entry(list[i]);
+				/* a tile in two lanes is one entry */
+				var key = e && (e.lane ? e.kind : e.group) + '\n' + e.title;
+				if (!e || !e.title || seen[key])
+					continue;
+				if (e.lane) {
+					inLane = e.lane === lane ? inLane + 1 : 1;
+					lane = e.lane;
+					if (inLane > LANE)
+						continue;
+				}
+				seen[key] = true;
+				e.title = e.title.substr(0, 100);
+				e.element = list[i];
+				out.push(e);
+			}
+			return out;
+		},
+		open: function (e) {
+			if (!document.contains(e.element))
+				throw 'the page has changed, look again';
+			e.element.click();
+		},
+		busy: function () {
+			return !playing && (asking > 0 || !document.querySelector('[data-focus-focusable-item]') ||
+				!!document.querySelector('[data-lane-type][data-loading="true"]'));
+		},
+		search: function (text) {
+			location.hash = '#/search/' + encodeURIComponent(btoa(unescape(encodeURIComponent(text))));
+		}
 	};
 
 	var media = window.__neutrinoMedia;

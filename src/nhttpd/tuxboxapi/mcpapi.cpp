@@ -141,7 +141,9 @@ Json::Value CMcpAPI::initialize(const Json::Value &params)
 				 "menu's title, HbbTV). Prefer tv_menu, tv_select and tv_zap to keys. "
 				 "HbbTV: tv_hbbtv opens the application and answers with its page, tv_key operates it, "
 				 "tv_hbbtv with close ends it. A page may fill in after the answer; tv_screen with wait "
-				 "answers when the screen has changed. tv_screenshot shows what words do not. "
+				 "answers when the screen has changed. Where a page lists entries, as the media library "
+				 "Joyn does, open them with tv_select instead of keys. tv_screenshot shows what words "
+				 "do not. "
 				 "A question for the viewer at the TV, such as a pairing code, can neither be read nor "
 				 "answered; tell the user to answer it there.";
 	return result;
