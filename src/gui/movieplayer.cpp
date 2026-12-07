@@ -1982,7 +1982,10 @@ bool CMoviePlayerGui::StartWebtv(void)
 
 	mutex.lock();
 	bool res = false;
-	if (playback) {
+	/* Open() takes the player's abort count: the abort of a stop that came
+	 * before it would not end Start() any more */
+	bool stopped = webtv_stopping;
+	if (playback && !stopped) {
 		playback->Open(is_file_player ? PLAYMODE_FILE : PLAYMODE_TS);
 	}
 	mutex.unlock();
@@ -1990,7 +1993,7 @@ bool CMoviePlayerGui::StartWebtv(void)
 	/* Start() without mutex — blocks on network I/O in libstb-hal,
 	 * releasing the mutex keeps the GUI responsive and allows
 	 * RequestAbort() from other threads. */
-	if (playback) {
+	if (playback && !stopped) {
 #if HAVE_LIBSTB_HAL
 		res = playback->Start(file_name, cookie_header, second_file_name);
 #else
