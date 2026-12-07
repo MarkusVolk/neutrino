@@ -1690,10 +1690,17 @@ void *CMoviePlayerGui::ShowStartHint(void *arg)
 		hintbox = new CHintBox(LOCALE_MOVIEPLAYER_STARTING, caller->pretty_name.c_str(), 450, NEUTRINO_ICON_MOVIEPLAYER);
 		hintbox->paint();
 	}
+	/* calls for the main loop, which is busy starting the playback: they
+	 * wait for it instead of running on this thread */
+	std::vector<neutrino_msg_data_t> main_calls;
 	while (caller->showStartingHint) {
 		neutrino_msg_t msg = 0;
 		neutrino_msg_data_t data = 0;
 		g_RCInput->getMsg(&msg, &data, 1);
+		if (msg == NeutrinoMessages::EVT_CALL_IN_MAIN) {
+			main_calls.push_back(data);
+			continue;
+		}
 		const bool back_key = CNeutrinoApp::getInstance()->backKey(msg);
 		if (back_key || msg == CRCInput::RC_stop) {
 			if (back_key) {
@@ -1732,6 +1739,8 @@ void *CMoviePlayerGui::ShowStartHint(void *arg)
 		hintbox->hide();
 		delete hintbox;
 	}
+	for (size_t i = 0; i < main_calls.size(); i++)
+		g_RCInput->postMsg(NeutrinoMessages::EVT_CALL_IN_MAIN, main_calls[i], false);
 	return NULL;
 }
 
@@ -3343,6 +3352,12 @@ void CMoviePlayerGui::PlayFileLoop(void)
 	int bisection_loop = -1;
 	int bisection_loop_max = 5;
 #endif
+	/* the round that finds the end of the file has read a message it never
+	 * gets to: an event goes back to the queue, a key was meant for the film */
+	auto hand_back = [](neutrino_msg_t m, neutrino_msg_data_t d) {
+		if (m >= CRCInput::RC_Events && m != CRCInput::RC_timeout && m != CRCInput::RC_nokey)
+			g_RCInput->postMsg(m, d);
+	};
 	while (playstate >= CMoviePlayerGui::PLAY)
 	{
 		bool show_playtime = (g_settings.movieplayer_display_playtime || g_info.hw_caps->display_type == HW_DISPLAY_LED_NUM);
@@ -3459,6 +3474,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 						eof2 = 0;
 					}else{
 						if (++eof2 > 12) {
+							hand_back(msg, data);
 							at_eof = true;
 							break;
 						}
@@ -3472,6 +3488,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 				{
 					int delay = (filelist_it != filelist.end() || repeat_mode != REPEAT_OFF) ? 5 : 10;
 					if (++eof > delay) {
+						hand_back(msg, data);
 						at_eof = true;
 						break;
 					}
@@ -3483,6 +3500,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 #if ! HAVE_CST_HARDWARE
 			else
 			{
+				hand_back(msg, data);
 				at_eof = true;
 				break;
 			}
