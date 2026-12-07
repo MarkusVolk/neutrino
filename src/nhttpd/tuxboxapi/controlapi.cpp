@@ -3226,6 +3226,7 @@ void CControlAPI::doNewTimer(CyhookHandler *hh)
 
 	CTimerd::RecordingInfo recinfo;
 	CTimerd::EventInfo eventinfo;
+	eventinfo.channel_id = 0;
 	eventinfo.epg_id = 0;
 	eventinfo.epg_starttime = atoi(hh->ParamList["start"].c_str());
 	eventinfo.apids = TIMERD_APIDS_CONF;
@@ -3872,7 +3873,7 @@ void CControlAPI::build_playlist(CyhookHandler *hh)
 
 	if (!hh->ParamList["id"].empty())
 	{
-		t_channel_id channel_id;
+		t_channel_id channel_id = 0;
 		sscanf(hh->ParamList["id"].c_str(), SCANF_CHANNEL_ID_TYPE, &channel_id);
 		{
 		CServiceManager::ChannelGuard guard;
@@ -3905,7 +3906,7 @@ void CControlAPI::build_playlist(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::logoCGI(CyhookHandler *hh)
 {
-	t_channel_id channel_id;
+	t_channel_id channel_id = 0;
 	sscanf(hh->ParamList["1"].c_str(),
 	       SCANF_CHANNEL_ID_TYPE,
 	       &channel_id);

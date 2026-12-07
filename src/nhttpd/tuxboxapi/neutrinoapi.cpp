@@ -198,13 +198,11 @@ void CNeutrinoAPI::UpdateBouquets(void)
 void CNeutrinoAPI::ZapTo(const char * const target)
 {
 	OpenThreads::ScopedPointerLock<OpenThreads::Mutex> lock(pmutex);
-	t_channel_id channel_id;
+	t_channel_id channel_id = 0;
 
-	sscanf(target,
-		SCANF_CHANNEL_ID_TYPE,
-		&channel_id);
-
-	ZapToChannelId(channel_id);
+	/* anything else than an id is no channel */
+	if (sscanf(target, SCANF_CHANNEL_ID_TYPE, &channel_id) == 1)
+		ZapToChannelId(channel_id);
 }
 //-------------------------------------------------------------------------
 void CNeutrinoAPI::ZapToChannelId(t_channel_id channel_id)
@@ -243,11 +241,10 @@ void CNeutrinoAPI::ZapToChannelId(t_channel_id channel_id)
 void CNeutrinoAPI::ZapToSubService(const char * const target)
 {
 	OpenThreads::ScopedPointerLock<OpenThreads::Mutex> lock(pmutex);
-	t_channel_id channel_id;
+	t_channel_id channel_id = 0;
 
-	sscanf(target,
-		SCANF_CHANNEL_ID_TYPE,
-		&channel_id);
+	if (sscanf(target, SCANF_CHANNEL_ID_TYPE, &channel_id) != 1)
+		return;
 
 	CMoviePlayerGui::getInstance().stopPlayBack();
 	Zapit->zapTo_subServiceID(channel_id);
