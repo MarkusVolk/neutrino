@@ -5020,6 +5020,13 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 	}
 	else if( msg == NeutrinoMessages::RECORD_STOP) {
 		CTimerd::RecordingStopInfo* recinfo = (CTimerd::RecordingStopInfo*)data;
+		/* special case for nhttpd: without an eventID the record of the
+		   live channel ends, as its start without one began it */
+		if (recinfo->eventID == 0) {
+			CRecordManager::getInstance()->Stop(CZapit::getInstance()->GetCurrentChannelID());
+			delete[] (unsigned char*) data;
+			return messages_return::handled;
+		}
 		printf("NeutrinoMessages::RECORD_STOP: eventID %d channel_id %" PRIx64 "\n", recinfo->eventID, recinfo->channel_id);
 		CRecordManager::getInstance()->Stop(recinfo);
 

@@ -511,9 +511,11 @@ void CControlAPI::SetModeCGI(CyhookHandler *hh)
 			if (!NeutrinoAPI->Zapit->isPlayBackActive())
 				NeutrinoAPI->Zapit->startPlayBack();
 #endif
-			CTimerd::RecordingInfo recinfo;
-			recinfo.eventID = 0; // FIXME must present
-			NeutrinoAPI->EventServer->sendEvent(NeutrinoMessages::RECORD_STOP, CEventServer::INITID_HTTPD, (void *)&recinfo, sizeof(CTimerd::RecordingInfo));
+			/* what neutrino reads for a stop; no eventID ends the record of the live channel */
+			CTimerd::RecordingStopInfo recinfo;
+			recinfo.eventID = 0;
+			recinfo.channel_id = 0;
+			NeutrinoAPI->EventServer->sendEvent(NeutrinoMessages::RECORD_STOP, CEventServer::INITID_HTTPD, (void *)&recinfo, sizeof(recinfo));
 		}
 		hh->SendOk();
 	}
