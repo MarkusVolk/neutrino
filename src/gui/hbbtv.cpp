@@ -52,6 +52,8 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
+#include <atomic>
+#include <thread>
 #include <vector>
 
 #include <algorithm>
@@ -279,6 +281,13 @@ class CHbbtvControl
 		std::string drm_certificate;
 		/* a stream with Widevine came while it is switched off */
 		bool widevine_off;
+		/* a stream opens beside the main loop: that takes up to a minute,
+		 * and the page may stop it or ask for another one meanwhile */
+		std::thread loader;
+		bool loading;
+		/* -1 while it opens, then whether it did */
+		std::atomic<int> load_result;
+		int pending_seek;
 		/* for an external display: the page, what it highlights, the video
 		 * that plays and where it is */
 		std::string page_title;
@@ -365,14 +374,32 @@ class CHbbtvControl
 					return;
 				}
 			}
-			if (!playback->Start(url, "", audio))
+			paused = false;
+			pending_seek = -1;
+			load_result = -1;
+			loading = true;
+			loader = std::thread([this, playback, url, audio] {
+				load_result = playback->Start(url, "", audio) ? 1 : 0;
+			});
+		}
+
+		/* what the page asked for while the stream opened applies now */
+		void collect_load()
+		{
+			if (!loading || load_result < 0)
+				return;
+			loader.join();
+			loading = false;
+			if (!load_result)
 			{
 				send("error");
 				stop();
 				return;
 			}
-			playback->SetSpeed(1);
-			paused = false;
+			cPlayback *playback = CMoviePlayerGui::getPlayback();
+			playback->SetSpeed(paused ? 0 : 1);
+			if (pending_seek >= 0)
+				playback->SetPosition(pending_seek, true);
 			next_report = 0;
 		}
 
@@ -581,12 +608,16 @@ class CHbbtvControl
 			else if (cmd == "pause" || cmd == "resume")
 			{
 				paused = cmd == "pause";
-				playback->SetSpeed(paused ? 0 : 1);
+				if (!loading)
+					playback->SetSpeed(paused ? 0 : 1);
 				next_report = 0;
 			}
 			else if (cmd == "seek")
 			{
-				playback->SetPosition(atoi(args.c_str()), true);
+				if (loading)
+					pending_seek = atoi(args.c_str());
+				else
+					playback->SetPosition(atoi(args.c_str()), true);
 				next_report = 0;
 			}
 		}
@@ -596,7 +627,13 @@ class CHbbtvControl
 		void close()
 		{
 			cPlayback *playback = CMoviePlayerGui::getPlayback();
-			if (paused)
+			if (loading)
+			{
+				playback->RequestAbort();
+				loader.join();
+				loading = false;
+			}
+			else if (paused)
 				playback->SetSpeed(1);
 			playback->Close();
 			paused = false;
@@ -606,7 +643,7 @@ class CHbbtvControl
 	public:
 		CHbbtvControl(int control, const CHbbtvPage *page) : fd(control), active(false), paused(false), next_report(0), screen_new(false), answer_new(false),
 			page_loading(true), loaded(false), keep(page != NULL), resolver(page ? page->resolver : ""), resolving(0), resolving_fd(-1), resolve_plays(false), skip_last(-1),
-			widevine_off(false), play_position(0), play_duration(0), next_display(0), next_describe(0), displayed(false)
+			widevine_off(false), loading(false), load_result(0), pending_seek(-1), play_position(0), play_duration(0), next_display(0), next_describe(0), displayed(false)
 		{
 			quick_describe[0] = quick_describe[1] = 0;
 			if (keep)
@@ -660,7 +697,7 @@ class CHbbtvControl
 					    !page_failed.empty() ? "Loading " + page_failed + " failed.\n" : "";
 			if (loaded)
 				state += "Plays: " + play_title + (play_title.empty() ? "" : ", ") + clock(play_position) +
-					 (play_duration > 0 ? " of " + clock(play_duration) : "") + (paused ? ", paused" : "") + "\n";
+					 (play_duration > 0 ? " of " + clock(play_duration) : "") + (loading ? ", loading" : paused ? ", paused" : "") + "\n";
 			return state + (wait(screen_new) ? screen_text : "The application does not answer.");
 		}
 
@@ -782,8 +819,9 @@ class CHbbtvControl
 		void report()
 		{
 			collect_resolver();
+			collect_load();
 			int64_t now = time_monotonic_ms();
-			if ((!loaded && !(resolving > 0 && resolve_plays)) || now < next_report)
+			if (loading || (!loaded && !(resolving > 0 && resolve_plays)) || now < next_report)
 				return;
 			next_report = now + 500;
 			if (!loaded)
