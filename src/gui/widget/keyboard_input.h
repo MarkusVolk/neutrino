@@ -86,7 +86,6 @@ class CKeyboardInput : public CMenuTarget,  public sigc::trackable, public CRemo
 		CInputString * inputString;
 
 		std::string  title;
-		neutrino_locale_t hint_1, hint_2;
 		std::string hintText_1, hintText_2;
 		std::string iconfile;
 		int          inputSize;
