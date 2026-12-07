@@ -1,13 +1,2 @@
 #!/bin/sh
 
-# TuxMail sleep
-if [ -e /var/etc/.tuxmaild ]; then
-	kill -12 `pidof tuxmaild`
-fi
-
-# TuxCal sleep
-if [ -e /var/etc/.tuxcald ]; then
-	kill -usr2 $(cat /tmp/tuxcald.pid)
-fi
-
-exit 0
