@@ -293,6 +293,7 @@ void* CScreenShot::initThread(void *arg)
 /* thread function to save data asynchroniosly. delete itself after saving */
 void CScreenShot::runThread()
 {
+	set_threadname("n:screenshot");
 	pthread_mutex_lock(&thread_mutex);
 	printf("[CScreenShot::%s:%d] save to %s format %d\n", __func__, __LINE__, filename.c_str(), format);
 
@@ -312,7 +313,6 @@ void CScreenShot::cleanupThread(void *arg)
 /* start ::run in new thread to save file in selected format */
 bool CScreenShot::Start()
 {
-	set_threadname("n:screenshot");
 	bool ret = false;
 	if (GetData())
 		ret = startThread();

@@ -225,8 +225,7 @@ size_t CStreamInstance::GetFdCount()
 
 bool CStreamInstance::Open()
 {
-	printf("CStreamInstance::run: %" PRIx64 "\n", channel_id);
-	set_threadname("n:streaminstance");
+	printf("CStreamInstance::Open: %" PRIx64 "\n", channel_id);
 
 	int stream_demux;
 	{
