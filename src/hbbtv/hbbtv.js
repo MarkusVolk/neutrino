@@ -805,4 +805,19 @@
 		if (current && !current.isConnected)
 			stopCurrent();
 	}).observe(document, { childList: true, subtree: true });
+
+	/* a keyboard's backspace deletes while text is typed and is the back
+	 * key everywhere else */
+	if (bridge) {
+		var typing = function (el) {
+			return !!el && (el.isContentEditable || el.tagName == 'TEXTAREA' ||
+				(el.tagName == 'INPUT' && !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(el.type)));
+		};
+		document.addEventListener('focusin', function (e) {
+			bridge.postMessage({ cmd: 'typing', value: typing(e.target) });
+		}, true);
+		document.addEventListener('focusout', function () {
+			bridge.postMessage({ cmd: 'typing', value: false });
+		}, true);
+	}
 })();

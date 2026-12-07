@@ -78,6 +78,9 @@ static struct {
 /* exit is the back key of the page, held it ends the browser */
 static gboolean exit_is_back;
 
+/* the page has a text field in focus */
+static gboolean typing;
+
 /* an ordinary page wants real key events: exit is its back key, there are
  * remote controls with no other, and the page has its own way to end. An
  * HbbTV application opened from a menu keeps its own keys, exit included
@@ -314,6 +317,11 @@ static void device_key(unsigned code, int value)
 		return;
 	}
 	size_t i = key_of_device(code);
+#ifdef HBBTV_XKB
+	/* in a text field backspace deletes, it is the back key only elsewhere */
+	if (code == KEY_BACKSPACE && typing)
+		i = G_N_ELEMENTS(keymap);
+#endif
 	if (i == G_N_ELEMENTS(keymap)) {
 #ifdef HBBTV_XKB
 		send_typed_key(code, value != 0);
@@ -558,6 +566,11 @@ static void script_message(WebKitUserContentManager *manager, JSCValue *value, g
 		keyset_changed(jsc_value_to_int32(v));
 		g_object_unref(v);
 	}
+	else if (g_strcmp0(s, "typing") == 0) {
+		JSCValue *v = jsc_value_object_get_property(value, "value");
+		typing = jsc_value_to_boolean(v);
+		g_object_unref(v);
+	}
 	else if (g_strcmp0(s, "media") == 0) {
 		JSCValue *line = jsc_value_object_get_property(value, "line");
 		char *l = jsc_value_to_string(line);
@@ -680,6 +693,7 @@ static void load_changed(WebKitWebView *v, WebKitLoadEvent event, gpointer data)
 			first = g_strndup(uri, n);
 		else if (strlen(first) != n || strncmp(first, uri, n))
 			exit_is_back = TRUE;
+		typing = FALSE;
 	}
 	if (event == WEBKIT_LOAD_COMMITTED || event == WEBKIT_LOAD_FINISHED)
 		fprintf(stderr, "neutrino-hbbtv: %s %s\n",
