@@ -86,11 +86,17 @@
 				}
 				if (m && m.grid === list)
 					out.push({ title: 'More', group: group, more: m });
+				/* the menu has the live page only on a set that gets the channels
+				 * with restart; the events that are streamed are on it as well */
+				if (list.id == 'header-menu' && !out.some(function (e) { return e.list === list && e.title == 'Live'; }))
+					out.push({ title: 'Live', group: group, live: true });
 			}
 			return out;
 		},
 		open: function (e) {
-			if (e.more) {
+			if (e.live) {
+				app().showLiveOverviewScene();
+			} else if (e.more) {
 				var grid = e.more.grid;
 				grid.set2DIndex(Math.ceil(grid.listitems.length / grid.cols) - 1, 0);
 				grid.callActionOnMove(true);
