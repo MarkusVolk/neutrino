@@ -754,7 +754,6 @@
 		var out = [];
 		if (document.title)
 			out.push('Page: ' + document.title);
-		out.push('Address: ' + location.href);
 		var marked = [];
 		var a = document.activeElement;
 		if (a && a !== document.body && text(a))

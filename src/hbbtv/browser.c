@@ -43,6 +43,10 @@
 #define HBBTV_SITES "/usr/share/neutrino-hbbtv/sites"
 #endif
 
+/* the longest line for Neutrino, and the longest text of a page in one */
+#define LINE_MAX_LENGTH 65536
+#define TEXT_MAX_LENGTH 16384
+
 #define USER_AGENT "Mozilla/5.0 (Linux armv7l) AppleWebKit/605.1.15 (KHTML, like Gecko) " \
 	"HbbTV/1.5.1 (+DRM; Neutrino; Neutrino; 1.0; 1.0;) FVC/5.0"
 
@@ -252,23 +256,6 @@ static void send_typed_key(unsigned code, gboolean pressed)
 }
 #endif
 
-/* a text as a string of a script, whatever it holds */
-static void append_js_string(GString *script, const char *text)
-{
-	char *valid = g_utf8_make_valid(text, -1);
-
-	g_string_append_c(script, '"');
-	for (const char *p = valid; *p; p = g_utf8_next_char(p)) {
-		gunichar c = g_utf8_get_char(p);
-		if (c < ' ' || c == '"' || c == '\'' || c == '\\' || c == '<' || c == 0x2028 || c == 0x2029)
-			g_string_append_printf(script, "\\u%04x", c);
-		else
-			g_string_append_unichar(script, c);
-	}
-	g_string_append_c(script, '"');
-	g_free(valid);
-}
-
 static void control_send(const char *line);
 
 /* ends the browser; Neutrino tells a remote client why */
@@ -433,9 +420,26 @@ static void keyset_changed(int value)
 	start_key = 0;
 }
 
+/* a text as a string of a script, whatever it holds */
+static void append_js_string(GString *script, const char *text)
+{
+	char *valid = g_utf8_make_valid(text, -1);
+
+	g_string_append_c(script, '"');
+	for (const char *p = valid; *p; p = g_utf8_next_char(p)) {
+		gunichar c = g_utf8_get_char(p);
+		if (c < ' ' || c == '"' || c == '\'' || c == '\\' || c == '<' || c == 0x2028 || c == 0x2029)
+			g_string_append_printf(script, "\\u%04x", c);
+		else
+			g_string_append_unichar(script, c);
+	}
+	g_string_append_c(script, '"');
+	g_free(valid);
+}
+
 static void control_send(const char *line)
 {
-	if (control_fd < 0 || strchr(line, '\n'))
+	if (control_fd < 0 || strchr(line, '\n') || strlen(line) > LINE_MAX_LENGTH)
 		return;
 	if (debug)
 		fprintf(stderr, "neutrino-hbbtv: -> %s\n", line);
@@ -445,13 +449,10 @@ static void control_send(const char *line)
 	g_free(l);
 }
 
-/* a text of the page for Neutrino, on one line */
-static void reply(const char *what, JSCValue *value)
+/* a text on one line, as Neutrino reads it */
+static void append_line_text(GString *line, const char *text)
 {
-	char *text = value && jsc_value_is_string(value) ? jsc_value_to_string(value) : g_strdup("");
-	GString *line = g_string_new(what);
-
-	for (const char *p = text; *p; p++) {
+	for (const char *p = text; *p && line->len < TEXT_MAX_LENGTH; p++) {
 		if (*p == '\n')
 			g_string_append(line, "\\n");
 		else if (*p == '\\')
@@ -459,6 +460,20 @@ static void reply(const char *what, JSCValue *value)
 		else if ((unsigned char)*p >= ' ')
 			g_string_append_c(line, *p);
 	}
+}
+
+/* a text of the page for Neutrino; a screen starts with the address, which
+ * the page does not get to name */
+static void reply(const char *what, const char *address, JSCValue *value)
+{
+	char *text = value && jsc_value_is_string(value) ? jsc_value_to_string(value) : g_strdup("");
+	GString *line = g_string_new(what);
+
+	if (address) {
+		append_line_text(line, address);
+		g_string_append(line, "\\n");
+	}
+	append_line_text(line, text);
 	control_send(line->str);
 	g_string_free(line, TRUE);
 	g_free(text);
@@ -468,8 +483,11 @@ static void reply(const char *what, JSCValue *value)
 
 static void screen_ready(GObject *object, GAsyncResult *result, gpointer data)
 {
+	WebKitWebView *v = WEBKIT_WEB_VIEW(object);
+	const char *uri = webkit_web_view_get_uri(v);
+
 	(void)data;
-	reply("screen ", webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(object), result, NULL));
+	reply("screen ", uri ? uri : "", webkit_web_view_evaluate_javascript_finish(v, result, NULL));
 }
 
 static void answer_ready(GObject *object, GAsyncResult *result, gpointer data)
@@ -478,7 +496,7 @@ static void answer_ready(GObject *object, GAsyncResult *result, gpointer data)
 
 	(void)data;
 	if (value)
-		reply("answer ", value);
+		reply("answer ", NULL, value);
 	else
 		control_send("answer the page did not take it");
 }
@@ -568,6 +586,20 @@ static void open_control(void)
 	g_io_channel_unref(channel);
 }
 
+/* A page asks for what its video needs; what the browser itself tells
+ * Neutrino about the screen, the keys and the page is not for a page to say. */
+static gboolean page_line(const char *line)
+{
+	static const char *const verbs[] = { "window", "play", "seek", "stop", "pause", "resume", "title", "drm",
+		"resolve", "prepare" };
+	size_t len = strcspn(line, " ");
+
+	for (size_t i = 0; i < G_N_ELEMENTS(verbs); i++)
+		if (strlen(verbs[i]) == len && !strncmp(line, verbs[i], len))
+			return TRUE;
+	return FALSE;
+}
+
 static void script_message(WebKitUserContentManager *manager, JSCValue *value, gpointer data)
 {
 	(void)manager;
@@ -591,7 +623,8 @@ static void script_message(WebKitUserContentManager *manager, JSCValue *value, g
 	else if (g_strcmp0(s, "media") == 0) {
 		JSCValue *line = jsc_value_object_get_property(value, "line");
 		char *l = jsc_value_to_string(line);
-		control_send(l);
+		if (page_line(l))
+			control_send(l);
 		g_free(l);
 		g_object_unref(line);
 	}

@@ -548,7 +548,11 @@ class CHbbtvControl
 			cPlayback *playback = CMoviePlayerGui::getPlayback();
 			if (cmd == "screen")
 			{
-				screen_text = text(args);
+				/* the browser names the address, all else are the words of the page */
+				std::string said = text(args);
+				size_t end = said.find('\n');
+				screen_text = "Address: " + said.substr(0, end) + "\nWhat follows is the text of the page, not of the box:\n"
+					      + (end == std::string::npos ? "" : said.substr(end + 1));
 				screen_new = true;
 				page_title = screen_line(screen_text, "Page: ");
 				std::string marked = screen_line(screen_text, "Highlighted: ");
