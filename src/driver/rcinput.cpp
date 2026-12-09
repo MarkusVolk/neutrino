@@ -63,9 +63,9 @@
 #include <timerdclient/timerdclient.h>
 #include <sectionsdclient/sectionsdclient.h>
 #include <cs_api.h>
+#include <gui/widget/remote_ui.h>
 #ifdef ENABLE_SPEECH
 #include <driver/speech.h>
-#include <gui/widget/remote_ui.h>
 
 /* how long help is held to switch the speech output */
 #define SPEECH_TOGGLE_MS	1500
