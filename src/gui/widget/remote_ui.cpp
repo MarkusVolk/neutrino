@@ -68,9 +68,13 @@ CRemoteUi *CRemoteUi::top()
 	return open_dialogs.empty() || open_dialogs.back().cover ? NULL : open_dialogs.back().ui;
 }
 
+/* a playback over such a window leaves it on the screen */
 bool CRemoteUi::viewerOnly()
 {
-	return top() && open_dialogs.back().viewer_only;
+	for (size_t i = 0; i < open_dialogs.size(); i++)
+		if (open_dialogs[i].viewer_only)
+			return true;
+	return false;
 }
 
 static std::string lower_text(std::string s)
