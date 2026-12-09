@@ -252,6 +252,23 @@ static void send_typed_key(unsigned code, gboolean pressed)
 }
 #endif
 
+/* a text as a string of a script, whatever it holds */
+static void append_js_string(GString *script, const char *text)
+{
+	char *valid = g_utf8_make_valid(text, -1);
+
+	g_string_append_c(script, '"');
+	for (const char *p = valid; *p; p = g_utf8_next_char(p)) {
+		gunichar c = g_utf8_get_char(p);
+		if (c < ' ' || c == '"' || c == '\'' || c == '\\' || c == '<' || c == 0x2028 || c == 0x2029)
+			g_string_append_printf(script, "\\u%04x", c);
+		else
+			g_string_append_unichar(script, c);
+	}
+	g_string_append_c(script, '"');
+	g_free(valid);
+}
+
 static void control_send(const char *line);
 
 /* ends the browser; Neutrino tells a remote client why */
@@ -502,11 +519,11 @@ static void control_line(const char *line)
 	} else if (g_str_has_prefix(line, "input ")) {
 		ask_page("return window.__neutrinoInput(text);", line + 6);
 	} else {
-		char *quoted = g_strescape(line, NULL);
-		char *script = g_strdup_printf("window.__neutrinoMedia && window.__neutrinoMedia(\"%s\");", quoted);
-		webkit_web_view_evaluate_javascript(view, script, -1, NULL, NULL, NULL, NULL, NULL);
-		g_free(script);
-		g_free(quoted);
+		GString *script = g_string_new("window.__neutrinoMedia && window.__neutrinoMedia(");
+		append_js_string(script, line);
+		g_string_append(script, ");");
+		webkit_web_view_evaluate_javascript(view, script->str, -1, NULL, NULL, NULL, NULL, NULL);
+		g_string_free(script, TRUE);
 	}
 }
 
@@ -589,13 +606,12 @@ static char *channel_script(const char *arg)
 	const char *name = strchr(arg, ':');
 
 	sscanf(arg, "%u.%u.%u", &onid, &tsid, &sid);
-	char *quoted = g_strescape(name ? name + 1 : "", NULL);
-	char *script = g_strdup_printf(
-		"window.__neutrinoChannel={ccid:'ccid:%u.%u.%u',name:'%s',onid:%u,tsid:%u,sid:%u,"
-		"channelType:0,idType:15,dsd:'',majorChannel:0};",
-		onid, tsid, sid, quoted, onid, tsid, sid);
-	g_free(quoted);
-	return script;
+	GString *script = g_string_new(NULL);
+	g_string_printf(script, "window.__neutrinoChannel={ccid:'ccid:%u.%u.%u',name:", onid, tsid, sid);
+	append_js_string(script, name ? name + 1 : "");
+	g_string_append_printf(script, ",onid:%u,tsid:%u,sid:%u,channelType:0,idType:15,dsd:'',majorChannel:0};",
+		onid, tsid, sid);
+	return g_string_free(script, FALSE);
 }
 
 /* NEUTRINO_HBBTV_APPS: "<organisation>.<application>=<address>" of each
@@ -611,9 +627,10 @@ static char *apps_script(const char *apps)
 		if (!url)
 			continue;
 		*url++ = 0;
-		char *quoted = g_strescape(url, NULL);
-		g_string_append_printf(script, "'%s':'%s',", *app, quoted);
-		g_free(quoted);
+		append_js_string(script, *app);
+		g_string_append_c(script, ':');
+		append_js_string(script, url);
+		g_string_append_c(script, ',');
 	}
 	g_strfreev(list);
 	g_string_append(script, "};");
