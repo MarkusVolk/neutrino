@@ -311,6 +311,12 @@ class CHbbtvControl
 			return buf;
 		}
 
+		/* a page plays what is on the web, not the files and devices of the box */
+		static bool on_the_web(const std::string &url)
+		{
+			return !strncasecmp(url.c_str(), "http://", 7) || !strncasecmp(url.c_str(), "https://", 8);
+		}
+
 		static std::string screen_line(const std::string &text, const std::string &key)
 		{
 			size_t pos = text.compare(0, key.size(), key) == 0 ? 0 : text.find("\n" + key);
@@ -340,6 +346,11 @@ class CHbbtvControl
 
 		void play(const std::string &url, const std::string &audio = "", const std::string &title = "")
 		{
+			if (!on_the_web(url) || (!audio.empty() && !on_the_web(audio)))
+			{
+				send("error");
+				return;
+			}
 			cPlayback *playback = CMoviePlayerGui::getPlayback();
 			claim();
 			printf("[hbbtv] play %s\n", url.c_str());
@@ -579,11 +590,7 @@ class CHbbtvControl
 			else if (cmd == "exit")
 				exit_why = args;
 			else if (cmd == "play" && !args.empty())
-			{
-				/* a page plays what is on the web, not the files of the box */
-				if (args[0] != '/' && strncasecmp(args.c_str(), "file:", 5))
-					play(args);
-			}
+				play(args);
 			else if (cmd == "title")
 				next_title = args;
 			else if (cmd == "drm")
@@ -591,6 +598,11 @@ class CHbbtvControl
 				size_t sp = args.find(' ');
 				drm_license = args.substr(0, sp);
 				drm_certificate = sp == std::string::npos ? "" : args.substr(sp + 1);
+				if (!on_the_web(drm_license) || (!drm_certificate.empty() && !on_the_web(drm_certificate)))
+				{
+					drm_license.clear();
+					drm_certificate.clear();
+				}
 			}
 			else if (cmd == "resolve" && !args.empty() && !resolver.empty())
 			{

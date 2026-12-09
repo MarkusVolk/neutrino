@@ -67,6 +67,9 @@ namespace yapi
 	 * cookies of the web interface do not count there, as those calls
 	 * carry no CSRF token. */
 	Level level_of(const std::string &client, const CStringList &headers);
+	/* The web server listens on that port: leaves its address and a token
+	 * for the programs of the box, whose requests get nothing without. */
+	void listening(unsigned int port);
 	/* The request came through a tunnel or proxy, which its headers show,
 	 * or to the public address of the MCP server. */
 	bool from_internet(const CStringList &headers);

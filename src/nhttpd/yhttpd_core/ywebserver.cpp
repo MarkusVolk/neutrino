@@ -658,6 +658,7 @@ bool CWebserver::run(void) {
 		port = HTTPD_FALLBACK_PORT;
 	}
 	aprintf("listening on port %d\n", port);
+	yapi::listening(port);
 	start_tls();
 
 	pthread_mutex_lock(&run_mutex);

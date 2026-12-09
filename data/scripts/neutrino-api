@@ -1,0 +1,13 @@
+#!/bin/sh
+# neutrino-api <path> [curl arguments]: asks the web server of the Neutrino
+# on this machine, as one of its own programs. The token goes to curl on
+# standard input, so a request body comes with -d or from a file.
+dir=/run/neutrino
+[ "$(id -u)" = 0 ] || dir="${XDG_RUNTIME_DIR:-/nonexistent}/neutrino"
+url=$(cat "$dir/api-url" 2>/dev/null) && token=$(cat "$dir/api-token" 2>/dev/null) || {
+	echo "${0##*/}: no Neutrino of this user is running" >&2
+	exit 1
+}
+path=$1
+shift
+printf 'header = "Authorization: Bearer %s"\n' "$token" | exec curl -K - -s -f "$@" "$url$path"

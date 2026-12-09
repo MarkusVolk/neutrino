@@ -28,9 +28,11 @@
 	Without authentication in nhttpd.conf the web interface is open to the
 	home network, and so is this API: a caller with a private address gets
 	the system level, any other address is public. With authentication the
-	private address ranges get read, localhost and no_auth_client system,
-	and everything else needs a token or a session. A request that came
-	through a tunnel or proxy is never taken for one from the home network.
+	private address ranges get read, no_auth_client system, and everything
+	else needs a token or a session. A request that came through a tunnel
+	or proxy is never taken for one from the home network, and neither is
+	one from the box itself: its programs send the token yapi::listening()
+	leaves for them.
 	Signing in with the password needs authentication to be on.
 
 	License: GPL
@@ -59,6 +61,7 @@
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
 #include <linux/input.h>
 #include <poll.h>
 #include <pthread.h>
@@ -509,6 +512,7 @@ struct Token {
 	std::string	secret;
 };
 std::vector<Token> tokens;
+std::string local_token;	// of yapi::listening()
 pthread_mutex_t token_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // every token is compared, so the time taken does not tell which one matched
@@ -642,18 +646,46 @@ bool basic_sign_in(const std::string &client, const CStringList &headers)
 	return false;
 }
 
+/* The peer is the box itself. What runs on it fetches addresses others
+ * name, as a player does for a page, so its own address says nothing
+ * about who is asking. */
+bool own_address(const std::string &a)
+{
+	struct in_addr v4;
+	struct in6_addr v6;
+	int family = inet_pton(AF_INET, a.c_str(), &v4) == 1 ? AF_INET : inet_pton(AF_INET6, a.c_str(), &v6) == 1 ? AF_INET6 : 0;
+	if (!family)
+		return false;
+	if (family == AF_INET ? (ntohl(v4.s_addr) >> 24) == 127 : IN6_IS_ADDR_LOOPBACK(&v6))
+		return true;
+	struct ifaddrs *list;
+	if (getifaddrs(&list) != 0)
+		return false;
+	bool own = false;
+	for (struct ifaddrs *i = list; i && !own; i = i->ifa_next) {
+		if (!i->ifa_addr || i->ifa_addr->sa_family != family)
+			continue;
+		if (family == AF_INET)
+			own = ((struct sockaddr_in *) i->ifa_addr)->sin_addr.s_addr == v4.s_addr;
+		else
+			own = IN6_ARE_ADDR_EQUAL(&((struct sockaddr_in6 *) i->ifa_addr)->sin6_addr, &v6);
+	}
+	freeifaddrs(list);
+	return own;
+}
+
 /* What the network alone grants: public to a request that came through a
- * proxy or tunnel, whatever address it shows, and to any address outside
- * the private ranges; system to localhost and no_auth_client; and to the
- * private ranges system without authentication, as the web interface lets
- * them in without a password then, read with it. */
+ * proxy or tunnel, whatever address it shows, to one of the box itself
+ * and to any address outside the private ranges; system to
+ * no_auth_client; and to the private ranges system without
+ * authentication, as the web interface lets them in without a password
+ * then, read with it. */
 Level network_level(const yapi::Request &in)
 {
-	if (from_internet(in))
+	if (from_internet(in) || own_address(in.client))
 		return L_PUBLIC;
-	// the addresses the web interface lets in without a password
-	bool trusted = in.client == "127.0.0.1" || in.client == "::1"
-			|| (!config("mod_auth.no_auth_client").empty() && in.client == config("mod_auth.no_auth_client"));
+	// the address the web interface lets in without a password
+	bool trusted = !config("mod_auth.no_auth_client").empty() && in.client == config("mod_auth.no_auth_client");
 	if (config("mod_auth.authenticate") != "true")
 		return trusted || private_address(in.client) ? L_SYSTEM : L_PUBLIC;
 	if (trusted)
@@ -3478,7 +3510,44 @@ void yapi::read_config()
 		parsed.push_back(t);
 	}
 	pthread_mutex_lock(&token_mutex);
+	if (!local_token.empty()) {
+		Token t = { L_SYSTEM, local_token };
+		parsed.push_back(t);
+	}
 	tokens.swap(parsed);
+	pthread_mutex_unlock(&token_mutex);
+}
+
+/* The programs of the box find the web server and the token they send
+ * as a bearer token in two files that the user of Neutrino alone reads;
+ * the token is new with every start. */
+void yapi::listening(unsigned int port)
+{
+	const char *runtime = getenv("XDG_RUNTIME_DIR");
+	std::string dir = geteuid() == 0 ? "/run/neutrino" : runtime && *runtime ? std::string(runtime) + "/neutrino" : "";
+	std::string token = pairing::random_hex(32);
+	if (dir.empty() || token.empty())
+		return;
+	mkdir(dir.c_str(), 0700);
+	const std::string files[2][2] = {
+		{ dir + "/api-url", "http://127.0.0.1:" + std::to_string(port) + "\n" },
+		{ dir + "/api-token", token + "\n" }
+	};
+	for (size_t i = 0; i < 2; i++) {
+		unlink(files[i][0].c_str());
+		int fd = open(files[i][0].c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+		bool written = fd >= 0 && write(fd, files[i][1].data(), files[i][1].size()) == (ssize_t) files[i][1].size();
+		if (fd >= 0)
+			close(fd);
+		if (!written) {
+			printf("[yapi] %s: %m; the programs of the box get no token\n", files[i][0].c_str());
+			return;
+		}
+	}
+	pthread_mutex_lock(&token_mutex);
+	local_token = token;
+	Token t = { L_SYSTEM, token };
+	tokens.push_back(t);
 	pthread_mutex_unlock(&token_mutex);
 }
 

@@ -94,14 +94,6 @@ std::string hex(const unsigned char *p, size_t n)
 	return out;
 }
 
-std::string random_hex(size_t bytes)
-{
-	unsigned char buf[32];
-	if (bytes > sizeof(buf) || RAND_bytes(buf, (int) bytes) != 1)
-		return "";
-	return hex(buf, bytes);
-}
-
 std::string sha256(const std::string &s)
 {
 	unsigned char md[EVP_MAX_MD_SIZE];
@@ -184,7 +176,7 @@ bool save()
 std::string add_locked(const std::string &name)
 {
 	load();
-	std::string token = random_hex(32), id = random_hex(6);
+	std::string token = pairing::random_hex(32), id = pairing::random_hex(6);
 	if (token.empty() || id.empty())
 		return "";
 	/* the one used longest ago makes room */
@@ -230,6 +222,14 @@ void ask_on_tv(const std::string &id, const std::string &name, const std::string
 }
 
 } // namespace
+
+std::string pairing::random_hex(size_t bytes)
+{
+	unsigned char buf[32];
+	if (bytes > sizeof(buf) || RAND_bytes(buf, (int) bytes) != 1)
+		return "";
+	return hex(buf, bytes);
+}
 
 bool pairing::device_of(const std::string &token, Device &d)
 {
@@ -337,7 +337,7 @@ bool pairing::take_code(const std::string &c)
 bool pairing::ask(const std::string &name, const std::string &client, std::string &id, std::string &digits)
 {
 	unsigned char buf[2];
-	id = random_hex(16);
+	id = pairing::random_hex(16);
 	if (id.empty() || RAND_bytes(buf, sizeof(buf)) != 1)
 		return false;
 	char d[8];

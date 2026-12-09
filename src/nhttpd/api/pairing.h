@@ -44,6 +44,9 @@ namespace pairing
 
 	extern const char cookie_name[];
 
+	/* a secret of up to 32 random bytes as hex; empty when there are none */
+	std::string random_hex(size_t bytes);
+
 	/* the device a token belongs to; marks it used */
 	bool device_of(const std::string &token, Device &d);
 	/* the CSRF token that goes with a device token */
