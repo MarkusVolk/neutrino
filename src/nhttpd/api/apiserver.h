@@ -88,6 +88,9 @@ namespace yapi
 	// after nhttpd read its configuration: the tokens of api.tokens
 	void read_config();
 	bool handles(const std::string &path);
+	/* how much body such a request may carry; more only for a piece of an
+	 * upload, from a caller that may send one */
+	size_t body_limit(const Request &in);
 	void dispatch(const Request &in, Response &out);
 }
 

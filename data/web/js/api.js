@@ -71,6 +71,37 @@ export async function api(path, { method = "GET", body } = {}) {
 	return r.json();
 }
 
+/* Sends a file to an extension in pieces. The answer says where to go on, so
+ * what arrived before a lost connection, or in an earlier try, is not sent
+ * again. */
+export async function upload(id, file, { progress = () => {}, signal } = {}) {
+	const piece = 4 << 20;
+	for (let at = 0, misses = 0; ;) {
+		const query = `name=${encodeURIComponent(file.name)}&offset=${at}&size=${file.size}&modified=${file.lastModified}`;
+		const init = { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, credentials: "same-origin",
+			body: file.slice(at, at + piece), signal };
+		if (state.csrf)
+			init.headers["X-CSRF-Token"] = state.csrf;
+		let r;
+		try {
+			r = await fetch(`/api/v1/ext/${id}/upload?${query}`, init);
+		} catch (e) {
+			if (signal?.aborted || ++misses > 5)
+				throw e;
+			await new Promise((done) => setTimeout(done, misses * 2000));
+			continue;
+		}
+		const answer = await r.json().catch(() => ({}));
+		if (!r.ok && !(r.status === 409 && answer.received !== undefined && answer.received !== at))
+			throw new ApiError(r.status, answer);
+		misses = 0;
+		at = answer.received;
+		progress(at);
+		if (answer.complete)
+			return;
+	}
+}
+
 // every page of a paged list
 export async function all(path) {
 	const items = [];

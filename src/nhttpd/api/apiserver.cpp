@@ -68,6 +68,7 @@
 #include <signal.h>
 #include <spawn.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -200,6 +201,7 @@ const char *status_title(int status)
 	case 500: return "Internal error";
 	case 501: return "Not implemented";
 	case 503: return "Service unavailable";
+	case 507: return "Insufficient storage";
 	default:  return "Error";
 	}
 }
@@ -2182,13 +2184,14 @@ void ep_device_delete(Call &c)
  * ext/<id>/page.js below the web directory of the box (not the override
  * directory, which is writable):
  *   {"title": "Cloud", "icon": "cloud", "command": "/usr/bin/neutrino-cloud",
- *    "level": "system"}
+ *    "level": "system", "upload": "/media/record/cloud/.upload"}
  * The page runs the one command named there, with arguments of its own
  * but without a shell, at the level given (write at least, system when
- * none is given). */
+ * none is given). With "upload" it may also leave files in that directory,
+ * which the command has to make. */
 struct Extension
 {
-	std::string id, title, icon, command;
+	std::string id, title, icon, command, upload;
 	Level level;
 };
 
@@ -2211,6 +2214,7 @@ bool load_extension(const std::string &id, Extension &e)
 	e.title = v["title"].isString() ? v["title"].asString() : id;
 	e.icon = v["icon"].isString() ? v["icon"].asString() : "";
 	e.command = v["command"].isString() ? v["command"].asString() : "";
+	e.upload = v["upload"].isString() ? v["upload"].asString() : "";
 	std::string level = v["level"].isString() ? v["level"].asString() : "system";
 	e.level = level == "write" ? L_WRITE : L_SYSTEM;
 	return true;
@@ -2343,6 +2347,120 @@ void ep_ext_run(Call &c)
 	out["status"] = status;
 	out["output"] = output;
 	send_json(c.out, 200, out);
+}
+
+/* a name for a file in one directory, nothing hidden and no path */
+bool valid_file_name(const std::string &name)
+{
+	if (name.empty() || name.size() > 200 || name[0] == '.')
+		return false;
+	for (unsigned char ch : name)
+		if (ch < 0x20 || ch == 0x7f || ch == '/')
+			return false;
+	return true;
+}
+
+/* PUT ext/<id>/upload?name=&offset=&size=&modified= with a piece of the
+ * file as the body, modified in milliseconds since 1970. A piece that does
+ * not go on where the last one ended gets a 409 with what is there as
+ * "received", so a lost connection costs one piece. Until the last one the
+ * file is called <name>.<size>.<modified>.part: another file of that name
+ * is not taken for the rest of this one. */
+void ep_ext_upload(Call &c)
+{
+	Extension e;
+	if (!load_extension(c.args[0], e) || e.upload.empty() || e.upload[0] != '/') {
+		problem(c.out, 404, "no-such-extension", "no such extension, or it takes no files");
+		return;
+	}
+	if (c.level < e.level) {
+		problem(c.out, 403, "not-permitted", "this extension is not open to this caller");
+		return;
+	}
+	std::string name = c.q("name");
+	uint64_t offset, size, modified, piece = c.in.body.size();
+	if (!valid_file_name(name) || !parse_uint(c.q("offset"), offset) || !parse_uint(c.q("size"), size)
+			|| !parse_uint(c.q("modified"), modified) || !size || size > (uint64_t) 1 << 42 || offset > size || piece > size - offset || (!piece && offset < size)) {
+		problem(c.out, 400, "bad-query", "name is that of a file without a path, the piece at offset is within size");
+		return;
+	}
+	struct Fd
+	{
+		int fd;
+		explicit Fd(int f) : fd(f) {}
+		~Fd() { if (fd >= 0) close(fd); }
+	};
+	Fd dir(open(e.upload.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+	if (dir.fd < 0) {
+		problem(c.out, 409, "no-upload-directory", "the directory for the files is not there");
+		return;
+	}
+	/* one piece at a time */
+	if (flock(dir.fd, LOCK_EX) != 0) {
+		problem(c.out, 500, "not-written", strerror(errno));
+		return;
+	}
+	std::string part = name + "." + std::to_string(size) + "." + std::to_string(modified) + ".part";
+	Fd file(openat(dir.fd, part.c_str(), O_WRONLY | O_APPEND | O_NOFOLLOW | O_CLOEXEC | (offset ? 0 : O_CREAT), 0644));
+	struct stat st;
+	st.st_size = 0;
+	if (file.fd < 0 && errno == ENOENT) {
+		/* not begun, or deleted since */
+	} else if (file.fd < 0 || fstat(file.fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+		problem(c.out, 500, "not-written", "the file cannot be opened");
+		return;
+	}
+	Json::Value v(Json::objectValue);
+	if ((uint64_t) st.st_size != offset) {
+		v["received"] = Json::UInt64(st.st_size);
+		problem(c.out, 409, "other-offset", "the next piece starts elsewhere", v);
+		return;
+	}
+	/* room for recordings stays: 5 GB, on a small drive a tenth */
+	struct statvfs fs;
+	uint64_t block = fstatvfs(dir.fd, &fs) == 0 ? fs.f_frsize : 0;
+	uint64_t reserve = std::min<uint64_t>((uint64_t) 5 << 30, fs.f_blocks * block / 10);
+	if (!block || fs.f_bavail * block < size - offset + reserve) {
+		if (!offset)
+			unlinkat(dir.fd, part.c_str(), 0);
+		problem(c.out, 507, "no-space", "not enough space on the drive");
+		return;
+	}
+	for (uint64_t done = 0; done < piece;) {
+		ssize_t n = write(file.fd, c.in.body.data() + done, piece - done);
+		if (n < 0 && errno == EINTR)
+			continue;
+		if (n <= 0) {
+			int err = errno;
+			if (ftruncate(file.fd, offset) != 0)
+				unlinkat(dir.fd, part.c_str(), 0);
+			problem(c.out, err == ENOSPC ? 507 : 500, err == ENOSPC ? "no-space" : "not-written", strerror(err));
+			return;
+		}
+		done += n;
+	}
+	/* the drive writes while the next piece comes, two of them at most: a
+	   recording must not wait for what piled up */
+	const off_t step = Y_CONFIG_MAX_UPLOAD_BODY;
+	sync_file_range(file.fd, offset, piece, SYNC_FILE_RANGE_WRITE);
+	if ((off_t) offset >= step) {
+		sync_file_range(file.fd, offset - step, step, SYNC_FILE_RANGE_WAIT_BEFORE | SYNC_FILE_RANGE_WRITE | SYNC_FILE_RANGE_WAIT_AFTER);
+		posix_fadvise(file.fd, offset - step, step, POSIX_FADV_DONTNEED);
+	}
+	bool complete = offset + piece == size;
+	if (complete) {
+		struct timespec times[2];
+		times[0].tv_sec = times[1].tv_sec = modified / 1000;
+		times[0].tv_nsec = times[1].tv_nsec = modified % 1000 * 1000000;
+		futimens(file.fd, times);
+		if (fdatasync(file.fd) != 0 || renameat(dir.fd, part.c_str(), dir.fd, name.c_str()) != 0) {
+			problem(c.out, 500, "not-written", strerror(errno));
+			return;
+		}
+	}
+	v["received"] = Json::UInt64(offset + piece);
+	v["complete"] = complete;
+	send_json(c.out, 200, v);
 }
 
 //-----------------------------------------------------------------------------
@@ -3420,6 +3538,7 @@ const Route routes[] = {
 	{ "POST",	"/api/v1/tools/{}",		L_READ,		ep_tool_run },
 #endif
 	{ "POST",	"/api/v1/ext/{}/run",		L_WRITE,	ep_ext_run },
+	{ "PUT",	"/api/v1/ext/{}/upload",	L_WRITE,	ep_ext_upload },
 };
 
 std::vector<std::string> segments(const std::string &path)
@@ -3702,6 +3821,19 @@ bool yapi::unknown_page(const CStringList &headers)
 	return header(headers, "User-Agent").compare(0, 8, "Mozilla/") == 0 && header(headers, "Sec-Fetch-Site").empty()
 		&& header(headers, "Origin").empty() && header(headers, "Referer").empty()
 		&& header(headers, "Authorization").empty();
+}
+
+size_t yapi::body_limit(const Request &in)
+{
+	std::vector<std::string> path = segments(in.path), args;
+	bool path_known;
+	const Route *r = find_route(in.method, path, args, path_known);
+	Extension e;
+	bool by_token, by_session, by_device;
+	if (r && r->handler == ep_ext_upload && !foreign_page(in.headers) && load_extension(args[0], e)
+			&& granted(in, by_token, by_session, by_device) >= e.level)
+		return Y_CONFIG_MAX_UPLOAD_BODY;
+	return Y_CONFIG_MAX_JSON_BODY;
 }
 
 void yapi::dispatch(const Request &in, Response &out)

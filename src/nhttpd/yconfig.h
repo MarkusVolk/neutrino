@@ -54,6 +54,7 @@
 //#define Y_CONFIG_FEATURE_CHROOT y			// Add Feature: Use Change Root for Security
 //#define Y_CONFIG_FEATURE_HTTPD_USER y			// Add Feature: Set User for yhttpd-Process
 #define Y_CONFIG_MAX_JSON_BODY	262144			// largest JSON body of a POST
+#define Y_CONFIG_MAX_UPLOAD_BODY 4194304		// largest piece of a file for an extension
 //-----------------------------------------------------------------------------
 // Define/Undefine Features forced by CONFIG_SYSTEM_xxx
 // Dependencies

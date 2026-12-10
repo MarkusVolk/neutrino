@@ -54,12 +54,13 @@ struct TRequest
 	bool		is_api;
 	MHD_PostProcessor *pp;
 	size_t		form_size;
+	size_t		body_limit;
 	std::string	field_name;
 	std::string	field_value;
 	CyhookHandler	*hh;
 
 	TRequest() : started(false), method(M_UNKNOWN), too_large(false), is_api(false),
-		pp(NULL), form_size(0), hh(NULL) {}
+		pp(NULL), form_size(0), body_limit(Y_CONFIG_MAX_JSON_BODY), hh(NULL) {}
 	~TRequest();
 };
 
@@ -376,17 +377,23 @@ MHD_Result run_hooks(struct MHD_Connection *connection, TRequest *req)
 	return queue_error(connection, hh, HTTP_NOT_FOUND);
 }
 
-MHD_Result run_api(struct MHD_Connection *connection, const char *method, TRequest *req)
+yapi::Request api_request(const char *method, TRequest *req)
 {
 	yapi::Request in;
 	in.method = method;
 	in.path = req->UrlData["url"];
 	in.query = req->UrlData["paramstring"];
-	in.body = req->Body;
 	in.client = req->UrlData["clientaddr"];
 	in.secure = req->UrlData["scheme"] == "https";
 	in.headers = req->HeaderList;
 	in.too_large = req->too_large;
+	return in;
+}
+
+MHD_Result run_api(struct MHD_Connection *connection, const char *method, TRequest *req)
+{
+	yapi::Request in = api_request(method, req);
+	in.body.swap(req->Body);
 
 	yapi::Response out;
 	yapi::dispatch(in, out);
@@ -465,6 +472,8 @@ MHD_Result access_handler(void *, struct MHD_Connection *connection, const char 
 			hh.Method = req->method;
 			return queue_error(connection, hh, HTTP_FORBIDDEN);
 		}
+		if (req->is_api)
+			req->body_limit = yapi::body_limit(api_request(method, req));
 		req->content_type = req->HeaderList["Content-Type"];
 		if (!req->is_api && req->method == M_POST
 				&& req->content_type.compare(0, 19, "multipart/form-data") == 0)
@@ -486,7 +495,7 @@ MHD_Result access_handler(void *, struct MHD_Connection *connection, const char 
 				*upload_data_size = 0;
 				return MHD_NO;
 			}
-		} else if (req->Body.size() + *upload_data_size > Y_CONFIG_MAX_JSON_BODY)
+		} else if (req->Body.size() + *upload_data_size > req->body_limit)
 			req->too_large = true;
 		else
 			req->Body.append(upload_data, *upload_data_size);

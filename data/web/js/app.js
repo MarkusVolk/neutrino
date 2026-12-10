@@ -1,4 +1,4 @@
-import { api, all, session, may, key, osdUrl, ApiError, pairOnTv, httpsUrl, playerUrl, applyTheme, loadTexts, language, tr, trn, trx } from "./api.js";
+import { api, all, upload, session, may, key, osdUrl, ApiError, pairOnTv, httpsUrl, playerUrl, applyTheme, loadTexts, language, tr, trn, trx } from "./api.js";
 import { loadLayout, drawRemote, KEYBOARD } from "./remote.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1535,6 +1535,7 @@ async function viewExtension(main, id) {
 	await mod.default(main, {
 		title: ext.title,
 		run: async (args) => api(`ext/${id}/run`, { method: "POST", body: { args } }),
+		upload: (file, options) => upload(id, file, options),
 		h, icon, toast, fail, confirmDialog, tr, trn, language,
 	});
 }
