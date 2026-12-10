@@ -1825,6 +1825,7 @@ menu.hint_record_data_vtxt Teletekstspoor aan de opname toevoegen
 menu.hint_record_dir Selecteer map waarin opnames opgeslagen worden
 menu.hint_record_end Stop directe opnames na een bepaalde (max.) tijd \nof aan het einde van het huidige programma.
 menu.hint_record_filename_template Aanpassen bestandsnaam template
+menu.hint_record_mark_ads Zoekt na een opname zonder reclamemarkeringen van de zender de reclameblokken aan de hand van het zenderlogo en plaatst bladwijzers die ze overslaan.
 menu.hint_record_slow_warn Waarschuwing weergeven wanneer opname buffer dichtbij overloop is.
 menu.hint_record_startstop_msg Schakel bericht wanneer opname start/stopt aan of uit.
 menu.hint_record_tdir Selecteer map waarin tijdelijke timeshift opnames worden opgeslagen.
@@ -2701,6 +2702,7 @@ recording.end_text Deze opname aan het einde van het huidige programma stoppen?
 recording.failed Opname mislukt!
 recording.fill_text Het opnamemedium is voor %d%% vol. Toch opnemen?
 recording.is_running Dit kanaal wordt reeds opgenomen. Wilt u een nieuwe opname starten?
+recording.mark_ads Reclame herkennen aan het zenderlogo
 recording.start Opname starten, een moment geduld...
 recording.startstop_msg Bericht wanneer opname start/stopt
 recording.stop Opname stoppen, een moment geduld...

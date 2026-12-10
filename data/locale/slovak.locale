@@ -1825,6 +1825,7 @@ menu.hint_record_data_vtxt Nahrá pid/stream s teletextom
 menu.hint_record_dir Výber priečinka pre ukladanie nahrávok
 menu.hint_record_end Zastaviť nahrávanie po max. čase alebo\npo čase ukončenia aktuálnej udalosti
 menu.hint_record_filename_template Upraviť šablónu názvu súboru
+menu.hint_record_mark_ads Po nahrávke bez značiek reklám od stanice nájde reklamné bloky podľa loga stanice a nastaví záložky, ktoré ich preskočia.
 menu.hint_record_slow_warn Zobrazenie upozornenia, ak nahrávací buffer je blízko k preplneniu
 menu.hint_record_startstop_msg Zobrazenie správy o začatí/ukončení nahrávania pri začatí alebo ukončení
 menu.hint_record_tdir Výber priečinka pre uloženie nahrávok časového posunu\nv režime dočasného časového posunu
@@ -2701,6 +2702,7 @@ recording.end_text Zastaviť nahrávanie po dokončení aktuálneho programu?
 recording.failed Nahrávanie zlyhalo!
 recording.fill_text Záznamové médium je zaplnené na %d%%. Napriek tomu začať záznam ?
 recording.is_running Tento kanál sa nahráva. Spustiť nové nahrávanie?
+recording.mark_ads Rozpoznať reklamu podľa loga stanice
 recording.start Spúšťanie nahrávania, čakajte prosím...!
 recording.startstop_msg Upozorniť o začatí / ukončení nahrávania
 recording.stop Zastavenie nahrávania, čakajte prosím...!
