@@ -208,6 +208,29 @@ bool CCoverWall::key(neutrino_msg_t msg)
 	return true;
 }
 
+/* The wall copies a picture to the screen as it is, so an icon with
+   transparent parts would show the TV picture there: it is laid on the
+   ground of the tile. A picture of one transparency all over has it from
+   the theme and stays. */
+static void onGround(fb_pixel_t *pixels, int count, fb_pixel_t ground)
+{
+	bool even = true;
+	for (int i = 1; i < count && even; i++)
+		even = (pixels[i] >> 24) == (pixels[0] >> 24);
+	if (even)
+		return;
+	for (int i = 0; i < count; i++)
+	{
+		unsigned a = pixels[i] >> 24;
+		if (a == 0xff)
+			continue;
+		fb_pixel_t out = (a + (ground >> 24) * (255 - a) / 255) << 24;
+		for (int s = 0; s < 24; s += 8)
+			out |= ((((pixels[i] >> s) & 0xff) * a + ((ground >> s) & 0xff) * (255 - a)) / 255) << s;
+		pixels[i] = out;
+	}
+}
+
 /* the picture fitted into a tile, decoded once */
 const CCoverWall::Cover *CCoverWall::cover(const std::string &path)
 {
@@ -231,6 +254,7 @@ const CCoverWall::Cover *CCoverWall::cover(const std::string &path)
 	fb_pixel_t *pixels = g_PicViewer->getImage(path, fw, fh);
 	if (!pixels)
 		return NULL;
+	onGround(pixels, fw * fh, COL_MENUCONTENTDARK_PLUS_0);
 	covers.push_front({ path, st.st_mtime, fw, fh, std::shared_ptr<fb_pixel_t>(pixels, [](fb_pixel_t *p) { cs_free_uncached(p); }) });
 	if (covers.size() > COVER_CACHE)
 		covers.pop_back();
