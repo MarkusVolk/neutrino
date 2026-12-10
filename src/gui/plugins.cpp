@@ -631,7 +631,8 @@ int CPlugins::runProgram(const std::string &name, const char *const argv[], cons
 	return status;
 }
 
-/* the data of old games comes in upper or lower case, as its source had it */
+/* the data of old games comes in upper or lower case, as its source had it;
+   {a,b} in the path stands for either of them */
 static bool existsInAnyCase(const std::string &path)
 {
 	std::string pattern;
@@ -643,7 +644,7 @@ static bool existsInAnyCase(const std::string &path)
 			pattern += c;
 	}
 	glob_t found;
-	bool exists = glob(pattern.c_str(), GLOB_NOSORT, NULL, &found) == 0;
+	bool exists = glob(pattern.c_str(), GLOB_NOSORT | GLOB_BRACE, NULL, &found) == 0;
 	globfree(&found);
 	return exists;
 }
