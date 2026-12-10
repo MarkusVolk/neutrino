@@ -33,6 +33,7 @@
 
 #include <dirent.h>
 #include <dlfcn.h>
+#include <glob.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -73,6 +74,7 @@ extern cVideo *videoDecoder;
 #include <zapit/zapit.h>
 #include <init.h>
 #include <gui/lua/luainstance.h>
+#include <gui/widget/msgbox.h>
 #include <gui/widget/remote_ui.h>
 #include <driver/shutdown_count.h>
 #ifdef ENABLE_LCD4LINUX
@@ -279,6 +281,10 @@ bool CPlugins::parseCfg(plugin *plugin_data)
 		else if (cmd == "cover")
 		{
 			plugin_data->cover = parm;
+		}
+		else if (cmd == "data")
+		{
+			plugin_data->data = parm;
 		}
 		else if (cmd == "type")
 		{
@@ -625,6 +631,40 @@ int CPlugins::runProgram(const std::string &name, const char *const argv[], cons
 	return status;
 }
 
+/* the data of old games comes in upper or lower case, as its source had it */
+static bool existsInAnyCase(const std::string &path)
+{
+	std::string pattern;
+	for (char c : path)
+	{
+		if (isalpha((unsigned char)c))
+			pattern += { '[', (char)tolower(c), (char)toupper(c), ']' };
+		else
+			pattern += c;
+	}
+	glob_t found;
+	bool exists = glob(pattern.c_str(), GLOB_NOSORT, NULL, &found) == 0;
+	globfree(&found);
+	return exists;
+}
+
+/* whether the data of a game is there; if not, the installer is offered */
+bool CPlugins::hasData(int number)
+{
+	if (plugin_list[number].data.empty() || existsInAnyCase(plugin_list[number].data))
+		return true;
+
+	std::string name = plugin_list[number].name;
+	printf("[CPlugins] %s: no %s\n", name.c_str(), plugin_list[number].data.c_str());
+	int installer = find_plugin("game-installer");
+	if (installer < 0)
+		ShowMsg(name, g_Locale->getText(LOCALE_PLUGINS_NO_DATA), CMsgBox::mbrBack, CMsgBox::mbBack, NEUTRINO_ICON_INFO);
+	else if (ShowMsg(name, std::string(g_Locale->getText(LOCALE_PLUGINS_NO_DATA)) + "\n" + g_Locale->getText(LOCALE_PLUGINS_INSTALL_DATA),
+			 CMsgBox::mbrYes, CMsgBox::mbYes | CMsgBox::mbNo, NEUTRINO_ICON_QUESTION) == CMsgBox::mbrYes)
+		startPlugin(installer);
+	return false;
+}
+
 int CPlugins::startFullscreenPlugin(int number)
 {
 	const char *script = plugin_list[number].pluginfile.c_str();
@@ -634,6 +674,8 @@ int CPlugins::startFullscreenPlugin(int number)
 		printf("[CPlugins] could not find %s\n", script);
 		return menu_return::RETURN_REPAINT;
 	}
+	if (!hasData(number))
+		return menu_return::RETURN_REPAINT;
 	/* the program's own icon (kodi.svg for kodi.sh) where the system has
 	   one, else the hint icon of the plugin */
 	std::string base = plugin_list[number].pluginfile;

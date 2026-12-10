@@ -2678,6 +2678,8 @@ ping.unreachable ist nicht erreichbar (unerreichbar)
 pinprotection.head PIN-Abfrage
 pinprotection.wrongcode Geben Sie den Code nocheinmal ein!
 plugins.hdd_dir Externes Plugin-Verzeichnis
+plugins.install_data Jetzt installieren?
+plugins.no_data Die Daten dieses Spiels fehlen.
 plugins.no_plugin Kein Plugin
 plugins.result Pluginausgabe
 plugintype.disabled Deaktiviert

@@ -2678,6 +2678,8 @@ ping.unreachable is unreachable
 pinprotection.head Enter PIN code
 pinprotection.wrongcode PIN-Code was wrong! Try again.
 plugins.hdd_dir Plugin external directory.
+plugins.install_data Install it now?
+plugins.no_data The data of this game is missing.
 plugins.no_plugin No plugin
 plugins.result plugin output
 plugintype.disabled Disabled

@@ -2678,6 +2678,8 @@ ping.unreachable is onbereikbaar
 pinprotection.head Geef PIN code in
 pinprotection.wrongcode PIN-Code was verkeerd! Probeer opnieuw.
 plugins.hdd_dir Externe plugin-map
+plugins.install_data Nu installeren?
+plugins.no_data De gegevens van dit spel ontbreken.
 plugins.no_plugin Geen plug-in
 plugins.result plugin-uitvoer
 plugintype.disabled Uitgeschakeld

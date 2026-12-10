@@ -2705,6 +2705,8 @@ const char * locale_real_names[] =
 	"pinprotection.head",
 	"pinprotection.wrongcode",
 	"plugins.hdd_dir",
+	"plugins.install_data",
+	"plugins.no_data",
 	"plugins.no_plugin",
 	"plugins.result",
 	"plugintype.disabled",

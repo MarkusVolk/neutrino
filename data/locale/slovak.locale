@@ -2678,6 +2678,8 @@ ping.unreachable neodpovedal
 pinprotection.head Zadanie PIN kódu
 pinprotection.wrongcode Nespávny PIN kód! Skúste znova.
 plugins.hdd_dir Priečinok pre externý doplnok
+plugins.install_data Nainštalovať teraz?
+plugins.no_data Chýbajú dáta tejto hry.
 plugins.no_plugin Žiadny doplnok
 plugins.result Výstup doplnku
 plugintype.disabled Nepoužitý

@@ -62,6 +62,7 @@ class CPlugins
 			std::string hinticon;
 			std::string covers;	/* of a game: the collection and the name of its cover */
 			std::string cover;
+			std::string data;	/* what a game needs and does not bring, a path in any case */
 			int version;
 			std::string name; // UTF-8 encoded
 			std::string description; // UTF-8 encoded
@@ -157,6 +158,7 @@ class CPlugins
 		int startScriptPlugin(int number);
 		int startTerminalPlugin(int number);
 		int startFullscreenPlugin(int number);
+		bool hasData(int number);
 		/* a program on the whole display, argv its command; picture is what
 		   the display of the box shows meanwhile. With end_on_exit the exit
 		   key of the remote control tells it to end, for a program that does
