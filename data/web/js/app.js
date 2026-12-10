@@ -21,6 +21,7 @@ const ICONS = {
 	phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
 	camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 	cloud: '<path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.34 9.5 4.25 4.25 0 0 0 7 18z"/>',
+	games: '<path d="M7.5 7h9a5 5 0 0 1 4.9 4l.6 4.2a2.4 2.4 0 0 1-4.2 1.8L16 15H8l-1.8 2A2.4 2.4 0 0 1 2 15.2L2.6 11a5 5 0 0 1 4.9-4z"/><path d="M8.5 9.5v3M7 11h3M15 11h.01M17.5 11h.01"/>',
 	puzzle: '<path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4H4a2 2 0 1 1 0-4h2V6h4z"/>',
 };
 
@@ -1551,13 +1552,18 @@ async function loadExtensions() {
 		document.querySelector(`nav a[data-view="ext/${e.id}"] span`).textContent = e.title;
 }
 
+function markView(view) {
+	for (const a of document.querySelectorAll("nav a"))
+		a.classList.toggle("active", a.dataset.view === view);
+	document.querySelector("nav a.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 async function route() {
 	cleanup?.();
 	cleanup = null;
 	const ext = (location.hash.match(/^#\/ext\/([\w-]+)/) || [])[1];
 	if (ext) {
-		for (const a of document.querySelectorAll("nav a"))
-			a.classList.toggle("active", a.dataset.view === `ext/${ext}`);
+		markView(`ext/${ext}`);
 		const main = $("#main");
 		main.replaceChildren();
 		main.classList.remove("fill");
@@ -1570,8 +1576,7 @@ async function route() {
 	}
 	const name = (location.hash.match(/^#\/(\w+)/) || [])[1] || "remote";
 	const [, view, needed] = VIEWS[name] || VIEWS.remote;
-	for (const a of document.querySelectorAll("nav a"))
-		a.classList.toggle("active", a.dataset.view === name);
+	markView(name);
 	const main = $("#main");
 	main.replaceChildren();
 	main.classList.toggle("fill", name === "remote");
