@@ -159,8 +159,8 @@ class CPlugins
 		int startFullscreenPlugin(int number);
 		/* a program on the whole display, argv its command; picture is what
 		   the display of the box shows meanwhile. With end_on_exit the exit
-		   key of the remote control ends it, for a program that does not know
-		   the key. Its exit status, -1 when it was ended or could not be
+		   key of the remote control tells it to end, for a program that does
+		   not know the key, and twice in a row ends it. Its exit status, -1 when it was ended or could not be
 		   started. */
 		int runProgram(const std::string &name, const char *const argv[], const std::string &picture, bool end_on_exit = false);
 		int popenScriptPlugin(int number, const char *script);

@@ -51,6 +51,7 @@
 #include <neutrino.h>
 
 #include <system/helpers.h>
+#include <driver/abstime.h>
 
 #include <zapit/client/zapittools.h>
 #include "widget/shellwindow.h"
@@ -513,6 +514,7 @@ neutrino_msg_t CPlugins::runFullscreen(const std::string &name, pid_t pid, neutr
 	neutrino_msg_t msg = 0;
 	data = 0;
 	std::unique_ptr<ExitKey> exit_key(end_on_exit ? new ExitKey() : NULL);
+	int64_t asked = 0;
 	int wstatus = 0;
 	status = -1;
 	while (waitpid(pid, &wstatus, WNOHANG) != pid)
@@ -523,10 +525,19 @@ neutrino_msg_t CPlugins::runFullscreen(const std::string &name, pid_t pid, neutr
 		{
 			if (exit_key && exit_key->pressed())
 			{
-				printf("[CPlugins] %s ends: exit on the remote control\n", name.c_str());
-				endFullscreen(pid);
-				data = 0;
-				return 0;
+				/* a game may ask before it ends, so it is only told to;
+				   exit twice in a row ends one that does not listen */
+				int64_t now = time_monotonic_ms();
+				if (asked && now - asked < 2000)
+				{
+					printf("[CPlugins] %s ends: exit twice on the remote control\n", name.c_str());
+					endFullscreen(pid);
+					data = 0;
+					return 0;
+				}
+				printf("[CPlugins] %s is told to end: exit on the remote control\n", name.c_str());
+				kill(-pid, SIGTERM);
+				asked = now;
 			}
 			continue;
 		}
