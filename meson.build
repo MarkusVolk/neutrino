@@ -209,6 +209,10 @@ conf.set_quoted('SHOUTCAST_DEV_ID', get_option('shoutcast-dev-id'))
 conf.set_quoted('YOUTUBE_API_KEY', get_option('youtube-api-key'))
 conf.set('NETWORK_BACKEND_NETWORKD', get_option('network-backend') == 'networkd' ? 1 : false)
 
+# Sixel images need libtsm to pass device control strings on
+enable_sixel = enable_terminal and cc.has_function('tsm_vte_set_dcs_cb',
+	prefix : '#include <libtsm.h>', dependencies : dependency('libtsm'))
+
 foreach def : [
 	['ENABLE_WEATHER_KEY_MANAGE', get_option('weather-key-manage')],
 	['ENABLE_TMDB_KEY_MANAGE', get_option('tmdb-key-manage')],
@@ -225,6 +229,7 @@ foreach def : [
 	['ENABLE_MPRIS', enable_mpris],
 	['ENABLE_TRAY', enable_tray],
 	['ENABLE_TERMINAL', enable_terminal],
+	['ENABLE_SIXEL', enable_sixel],
 	['ENABLE_XMLTV_XZ', enable_xmltv_xz],
 	['ENABLE_NETSHARES', enable_netshares],
 	['ENABLE_ASSISTANT', enable_assistant],

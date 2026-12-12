@@ -105,6 +105,9 @@ endif
 if enable_terminal
 	libneutrino_gui_sources += 'terminal.cpp'
 endif
+if enable_sixel
+	libneutrino_gui_sources += 'sixel.cpp'
+endif
 if enable_assistant
 	libneutrino_gui_sources += ['assistant.cpp', 'assistant_commands.cpp', 'assistant_setup.cpp', 'assistant_tools.cpp']
 endif
