@@ -22,6 +22,7 @@
 
 #include <stdint.h>
 #include <sys/types.h>
+#include <list>
 #include <string>
 #include <vector>
 #include <time.h>
@@ -31,6 +32,7 @@
 class CFrameBuffer;
 class FBFontRenderClass;
 class Font;
+class CSixel;
 
 class CTerminal
 {
@@ -60,6 +62,23 @@ class CTerminal
 		unsigned int leftX, leftY; /* where the cursor was at the last draw */
 		bool dirty;
 		bool scrolled; /* the scroll-back buffer is shown */
+#ifdef ENABLE_SIXEL
+		/* Sixel images over the cells; they move when the screen
+		 * scrolls and go when a cell under them is written */
+		struct image
+		{
+			int col, row; /* top left cell, above the screen once scrolled */
+			int cols, rows;
+			unsigned int width, height;
+			std::vector<uint32_t> pixels;
+			int covered; /* cells under it drawn again in this draw */
+			bool redraw, gone;
+		};
+		std::list<image> images;
+		CSixel *sixel; /* the image being received */
+		uint64_t scrollCount; /* lines libtsm had scrolled at the last draw */
+		bool scrolling; /* this draw only moves the cells under the images */
+#endif
 
 		bool setupFont();
 		bool start();
@@ -78,8 +97,18 @@ class CTerminal
 			     unsigned int posx, unsigned int posy,
 			     const struct tsm_screen_attr *attr, tsm_age_t cellAge);
 		void waitForKey();
+#ifdef ENABLE_SIXEL
+		void sixelEvent(enum tsm_vte_dcs_event event, const char *u8, size_t len);
+		void placeImage();
+		void imagesAt(unsigned int posx, unsigned int posy, unsigned int width, bool changed);
+		bool drawImages();
+#endif
 
 		static void write_cb(struct tsm_vte *vte, const char *u8, size_t len, void *data);
+#ifdef ENABLE_SIXEL
+		static void dcs_cb(struct tsm_vte *vte, enum tsm_vte_dcs_event event, const char *u8,
+				   size_t len, void *data);
+#endif
 		static int draw_cb(struct tsm_screen *screen, uint64_t id, const uint32_t *ch,
 				   size_t len, unsigned int width, unsigned int posx,
 				   unsigned int posy, const struct tsm_screen_attr *attr,

@@ -42,6 +42,7 @@
 #include <sys/wait.h>
 #include <linux/input.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
+#include <algorithm>
 #include <vector>
 
 #include <global.h>
@@ -54,6 +55,9 @@
 #include <driver/textkeyboard.h>
 #include <gui/infoviewer.h>
 #include <gui/terminal.h>
+#ifdef ENABLE_SIXEL
+#include <gui/sixel.h>
+#endif
 #include <gui/widget/keyboard_input.h>
 #include <gui/widget/remote_ui.h>
 
@@ -107,6 +111,11 @@ CTerminal::CTerminal(const std::string &Program)
 	leftX = leftY = 0;
 	dirty = true;
 	scrolled = false;
+#ifdef ENABLE_SIXEL
+	sixel = NULL;
+	scrollCount = 0;
+	scrolling = false;
+#endif
 }
 
 CTerminal::~CTerminal()
@@ -117,6 +126,9 @@ CTerminal::~CTerminal()
 		tsm_screen_unref(screen);
 	delete font;
 	delete fontRenderer;
+#ifdef ENABLE_SIXEL
+	delete sixel;
+#endif
 }
 
 bool CTerminal::setupFont()
@@ -459,6 +471,134 @@ int CTerminal::draw_cb(struct tsm_screen *, uint64_t, const uint32_t *ch, size_t
 	return ((CTerminal *)data)->drawCell(ch, len, width, posx, posy, attr, cellAge);
 }
 
+#ifdef ENABLE_SIXEL
+void CTerminal::dcs_cb(struct tsm_vte *, enum tsm_vte_dcs_event event, const char *u8,
+		       size_t len, void *data)
+{
+	((CTerminal *)data)->sixelEvent(event, u8, len);
+}
+
+/* a Sixel image is a device control string with the final byte q, the
+ * other strings are of no use here */
+void CTerminal::sixelEvent(enum tsm_vte_dcs_event event, const char *u8, size_t len)
+{
+	switch (event)
+	{
+		case TSM_VTE_DCS_START:
+			delete sixel;
+			sixel = NULL;
+			if (len && u8[len - 1] == 'q')
+			{
+				int col = tsm_screen_get_cursor_x(screen);
+				sixel = new CSixel(u8, len, std::max(cols - col, 0) * cellWidth, rows * cellHeight);
+			}
+			break;
+		case TSM_VTE_DCS_DATA:
+			if (sixel)
+				sixel->feed(u8, len);
+			break;
+		case TSM_VTE_DCS_END:
+			if (sixel)
+				placeImage();
+			delete sixel;
+			sixel = NULL;
+			break;
+		case TSM_VTE_DCS_CANCEL:
+			delete sixel;
+			sixel = NULL;
+			break;
+	}
+}
+
+/* the image's top left corner is the cursor, which goes to the line below
+ * it as in xterm, scrolling the screen if needed */
+void CTerminal::placeImage()
+{
+	sixel->finish(pixel(palette[TSM_COLOR_BACKGROUND][0], palette[TSM_COLOR_BACKGROUND][1], palette[TSM_COLOR_BACKGROUND][2]));
+	if (!sixel->width)
+		return;
+	/* what came before the image is drawn first: an image it wrote over
+	 * goes, this one stays */
+	draw();
+	image img;
+	img.col = tsm_screen_get_cursor_x(screen);
+	img.row = tsm_screen_get_cursor_y(screen);
+	img.width = sixel->width;
+	img.height = sixel->height;
+	img.cols = (img.width + cellWidth - 1) / cellWidth;
+	img.rows = (img.height + cellHeight - 1) / cellHeight;
+	img.pixels.swap(sixel->pixels);
+	img.covered = 0;
+	img.redraw = true;
+	img.gone = false;
+	int lines = img.rows;
+	images.push_back(std::move(img));
+
+	/* the oldest go once all of them hold more than twice the screen */
+	size_t total = 0;
+	for (auto &i : images)
+		total += i.pixels.size();
+	while (images.size() > 1 && total > 2 * (size_t)cols * cellWidth * rows * cellHeight)
+	{
+		total -= images.front().pixels.size();
+		images.pop_front();
+		repaint();
+	}
+
+	tsm_screen_move_down(screen, lines, true);
+	dirty = true;
+}
+
+/* a cell under an image is drawn: the image goes when the cell has
+ * changed, else it is drawn again over the cell */
+void CTerminal::imagesAt(unsigned int posx, unsigned int posy, unsigned int width, bool changed)
+{
+	for (auto &i : images)
+	{
+		int left = std::max((int)posx, i.col);
+		int right = std::min((int)(posx + width), i.col + i.cols);
+		if ((int)posy < i.row || (int)posy >= i.row + i.rows || left >= right)
+			continue;
+		if (changed)
+			i.gone = true;
+		i.covered += right - left;
+		i.redraw = true;
+	}
+}
+
+/* true when an image went and left pixels over cells that did not change */
+bool CTerminal::drawImages()
+{
+	bool stale = false, above = false;
+	for (auto it = images.begin(); it != images.end();)
+	{
+		if (it->gone)
+		{
+			int top = std::max(it->row, 0);
+			int bottom = std::min(it->row + it->rows, rows);
+			int right = std::min(it->col + it->cols, cols);
+			if (it->covered < (bottom - top) * (right - it->col))
+				stale = true;
+			it = images.erase(it);
+			continue;
+		}
+		/* a newer image over a redrawn one is drawn again as well */
+		if ((it->redraw || above) && !scrolled)
+		{
+			unsigned int yp = it->row < 0 ? -it->row * cellHeight : 0;
+			if (yp < it->height)
+				frameBuffer->blit2FB(it->pixels.data(), it->width, it->height,
+						     x + it->col * cellWidth, y + std::max(it->row, 0) * cellHeight, 0, yp);
+			above = true;
+		}
+		it->redraw = false;
+		it->covered = 0;
+		++it;
+	}
+	return stale;
+}
+#endif
+
 static int utf8(uint32_t c, char *out)
 {
 	if (c < 0x80)
@@ -641,6 +781,12 @@ int CTerminal::drawCell(const uint32_t *ch, size_t len, unsigned int width,
 		return 0;
 	if (!width)
 		return 0;
+#ifdef ENABLE_SIXEL
+	/* libtsm ages the cells the cursor leaves and enters as well */
+	bool moved = (posx == cursorX && posy == cursorY) || (posx == leftX && posy == leftY);
+	if (!images.empty() && !scrolled)
+		imagesAt(posx, posy, width, cellAge && age && cellAge > age && !scrolling && !moved);
+#endif
 
 	fb_pixel_t fg = pixel(attr->fr, attr->fg, attr->fb);
 	fb_pixel_t bg = pixel(attr->br, attr->bg, attr->bb);
@@ -702,7 +848,37 @@ void CTerminal::draw()
 	leftY = cursorY;
 	cursorX = tsm_screen_get_cursor_x(screen);
 	cursorY = tsm_screen_get_cursor_y(screen);
+#ifdef ENABLE_SIXEL
+	/* the images move up with their lines; the cells under them all count
+	 * as changed in this draw, so none goes */
+	uint64_t count = tsm_screen_get_scroll_count(screen);
+	scrolling = count != scrollCount;
+	if (scrolling)
+	{
+		int up = std::min<uint64_t>(count - scrollCount, 2 * rows);
+		for (auto it = images.begin(); it != images.end();)
+		{
+			it->row -= up;
+			if (it->row + it->rows <= 0)
+			{
+				it = images.erase(it);
+				continue;
+			}
+			it->redraw = true;
+			++it;
+		}
+		scrollCount = count;
+	}
+#endif
 	age = tsm_screen_draw(screen, draw_cb, this);
+#ifdef ENABLE_SIXEL
+	if (drawImages())
+	{
+		age = 0; /* every cell again */
+		age = tsm_screen_draw(screen, draw_cb, this);
+		drawImages();
+	}
+#endif
 	frameBuffer->blit();
 	dirty = false;
 }
@@ -745,6 +921,11 @@ int CTerminal::exec()
 	tsm_vte_set_backspace_sends_delete(vte, true);
 	tsm_vte_set_custom_palette(vte, palette);
 	tsm_vte_set_palette(vte, "custom");
+#ifdef ENABLE_SIXEL
+	tsm_vte_set_dcs_cb(vte, dcs_cb, this);
+	tsm_vte_set_sixel(vte, true);
+	scrollCount = tsm_screen_get_scroll_count(screen);
+#endif
 	if (!start())
 		return -1;
 	keyboard.open();
