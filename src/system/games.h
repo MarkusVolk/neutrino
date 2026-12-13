@@ -35,7 +35,7 @@ namespace games
 		std::string ext;	/* of its files, "zip,smc" */
 		std::string names;	/* table of titles: | id | status | title | parent | year | maker | hardware | remarks | */
 		std::string prefix;	/* of the ids in that table */
-		std::string covers;	/* the collection its covers come from */
+		std::string covers;	/* where its covers come from: collections or GOG and Steam, in turn */
 		bool unlisted;		/* games the table does not know are shown too */
 		std::string run;	/* started with the id and the file of a game */
 		int index;

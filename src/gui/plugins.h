@@ -60,7 +60,7 @@ class CPlugins
 			std::string pluginfile;
 			std::string plugindir;
 			std::string hinticon;
-			std::string covers;	/* of a game: the collection and the name of its cover */
+			std::string covers;	/* of a game: where its cover comes from, and the name of it there */
 			std::string cover;
 			std::string data;	/* what a game needs and does not bring, a path in any case */
 			int version;

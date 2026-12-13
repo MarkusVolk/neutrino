@@ -1,6 +1,6 @@
 /*
 	Game covers: a picture beside each game, from the collection of
-	thumbnails of the libretro project
+	thumbnails of the libretro project or from the stores GOG and Steam
 
 	License: GPL
 
@@ -37,8 +37,8 @@ namespace game_cover
 		size_t found;
 	};
 
-	/* fetches the covers of the games, and of the programs from their
-	   collection, that have no picture, in a thread of its own; false when there is nothing to fetch or it runs already */
+	/* fetches the covers of the games and programs that have no picture,
+	   from where their cfg says, in a thread of its own; false when there is nothing to fetch or it runs already */
 	bool start(const std::vector<games::system> &systems, const std::vector<games::game> &list,
 		   const std::vector<std::pair<games::game, std::string>> &programs);
 	/* after the cover it is at */

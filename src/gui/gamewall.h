@@ -34,7 +34,7 @@ class CGameWall : public CCoverWall
 			std::string description;
 			std::string picture;	/* without a cover */
 			games::game cover;	/* where its cover is, and its name there */
-			std::string covers;	/* the collection of the cover */
+			std::string covers;	/* where the cover comes from */
 		};
 
 		void build(const std::vector<games::system> &systems, const std::vector<games::game> &list,

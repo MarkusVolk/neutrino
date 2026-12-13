@@ -1,6 +1,6 @@
 /*
 	Game covers: a picture beside each game, from the collection of
-	thumbnails of the libretro project
+	thumbnails of the libretro project or from the stores GOG and Steam
 
 	License: GPL
 
@@ -60,7 +60,7 @@ struct picture_list
 struct job
 {
 	games::game game;
-	std::string collection;
+	std::string sources;	/* collections or stores, tried in turn */
 };
 
 std::mutex lock;
@@ -194,13 +194,39 @@ bool isPng(const std::string &data)
 	return data.compare(0, 4, "\x89PNG") == 0;
 }
 
+bool isJpeg(const std::string &data)
+{
+	return data.compare(0, 3, "\xff\xd8\xff") == 0;
+}
+
 /* the picture as a small JPEG beside the game */
-bool fetch(const job &j, const std::string &kind, std::string name)
+bool save(const job &j, const std::string &data)
+{
+	std::string base = j.game.file.substr(0, j.game.file.rfind('.'));
+	std::string tmp = base + ".cover.tmp", jpg = base + ".cover.jpeg";
+	std::ofstream out(tmp, std::ios::binary);
+	out << data;
+	out.close();
+	bool ok = false;
+	if (out) {
+		my_system(17, "nice", "-n", "19", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", tmp.c_str(),
+			  "-vf", "scale=300:450:force_original_aspect_ratio=decrease", "-frames:v", "1", "-f", "mjpeg", jpg.c_str());
+		struct stat st;
+		ok = stat(jpg.c_str(), &st) == 0 && st.st_size > 0 && games::picture(j.game).empty() &&
+		     rename(jpg.c_str(), (base + ".jpg").c_str()) == 0;
+	}
+	unlink(tmp.c_str());
+	if (!ok)
+		unlink(jpg.c_str());
+	return ok;
+}
+
+bool fetch(const job &j, const std::string &collection, const std::string &kind, std::string name)
 {
 	std::string data;
 	/* a picture of the collection may be a link to another one */
 	for (int links = 0; links < 3; links++) {
-		std::string url = "https://raw.githubusercontent.com/" COLLECTIONS "/" + j.collection + "/master/" + kind + "/" + escaped(name + ".png");
+		std::string url = "https://raw.githubusercontent.com/" COLLECTIONS "/" + collection + "/master/" + kind + "/" + escaped(name + ".png");
 		data.clear();
 		if (!getUrl(url, data, AGENT, 60))
 			return false;
@@ -211,26 +237,62 @@ bool fetch(const job &j, const std::string &kind, std::string name)
 		name = data.substr(0, data.size() - 4);
 		name = name.substr(name.rfind('/') + 1);
 	}
-	if (!isPng(data))
-		return false;
+	return isPng(data) && save(j, data);
+}
 
-	std::string base = j.game.file.substr(0, j.game.file.rfind('.'));
-	std::string png = base + ".cover.tmp", jpg = base + ".cover.jpeg";
-	std::ofstream out(png, std::ios::binary);
-	out << data;
-	out.close();
-	bool ok = false;
-	if (out) {
-		my_system(19, "nice", "-n", "19", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "png_pipe", "-i", png.c_str(),
-			  "-vf", "scale=300:450:force_original_aspect_ratio=decrease", "-frames:v", "1", "-f", "mjpeg", jpg.c_str());
-		struct stat st;
-		ok = stat(jpg.c_str(), &st) == 0 && st.st_size > 0 && games::picture(j.game).empty() &&
-		     rename(jpg.c_str(), (base + ".jpg").c_str()) == 0;
+bool fromCollection(const job &j, const std::string &collection, std::map<std::string, picture_list> &lists)
+{
+	for (const char *kind : kinds) {
+		std::string key = collection + "/" + kind;
+		auto it = lists.find(key);
+		if (it == lists.end())
+			it = lists.insert({ key, readList(collection, kind) }).first;
+		std::string name = match(it->second, j.game.title);
+		if (!name.empty() && fetch(j, collection, kind, name))
+			return true;
 	}
-	unlink(png.c_str());
-	if (!ok)
-		unlink(jpg.c_str());
-	return ok;
+	return false;
+}
+
+/* the entry of the very title among what the search of a store found: the
+   search guesses freely, so the cfg names the game as the store does */
+const Json::Value *exact(const std::string &url, const char *list, const char *name, const std::string &title, Json::Value &root)
+{
+	if (!getJson(url, root))
+		return NULL;
+	const Json::Value &l = root[list];
+	for (Json::ArrayIndex i = 0; l.isArray() && i < l.size(); i++)
+		if (looseTitle(l[i][name].asString()) == looseTitle(title))
+			return &l[i];
+	return NULL;
+}
+
+std::string storeCover(const std::string &store, const std::string &title)
+{
+	std::string query = escaped(title);
+	Json::Value root;
+	const Json::Value *p;
+	if (store == "Steam") {
+		p = exact("https://store.steampowered.com/api/storesearch/?l=english&cc=DE&term=" + query, "items", "name", title, root);
+		return p && (*p)["id"].isUInt() ? "https://shared.steamstatic.com/store_item_assets/steam/apps/" + to_string((*p)["id"].asUInt()) + "/library_600x900.jpg" : "";
+	}
+	/* what GOG sells, else what its players wish it sold */
+	if ((p = exact("https://catalog.gog.com/v1/catalog?limit=10&query=like:" + query, "products", "title", title, root)))
+		return (*p)["coverVertical"].asString();
+	if (!(p = exact("https://gamesdb.gog.com/wishlist/wishlisted_games?limit=10&title=" + query, "items", "title", title, root)))
+		return "";
+	std::string url = (*p)["vertical_cover"]["url_format"].asString();
+	str_replace("{formatter}", "_glx_vertical_cover", url);
+	return str_replace("{ext}", "jpg", url);
+}
+
+bool fromStore(const job &j, const std::string &store)
+{
+	std::string url = storeCover(store, j.game.title), data;
+	bool known = false;
+	for (const char *host : { "https://images.gog-statics.com/", "https://images.gog.com/", "https://shared.steamstatic.com/" })
+		known = known || url.compare(0, strlen(host), host) == 0;
+	return known && getUrl(url, data, AGENT, 60) && (isJpeg(data) || isPng(data)) && save(j, data);
 }
 
 void run(std::vector<job> jobs)
@@ -241,14 +303,11 @@ void run(std::vector<job> jobs)
 		if (stopping)
 			break;
 		bool ok = false;
-		for (const char *kind : kinds) {
-			std::string key = j.collection + "/" + kind;
-			auto it = lists.find(key);
-			if (it == lists.end())
-				it = lists.insert({ key, readList(j.collection, kind) }).first;
-			std::string name = match(it->second, j.game.title);
-			if (!name.empty() && (ok = fetch(j, kind, name)))
-				break;
+		for (size_t from = 0; !ok && from < j.sources.size();) {
+			size_t to = j.sources.find(',', from);
+			std::string source = j.sources.substr(from, to == std::string::npos ? to : to - from);
+			ok = source == "GOG" || source == "Steam" ? fromStore(j, source) : fromCollection(j, source, lists);
+			from = to == std::string::npos ? j.sources.size() : to + 1;
 		}
 		if (!ok)
 			printf("[game covers] none for %s\n", j.game.title.c_str());
