@@ -369,8 +369,12 @@ int CGames::show()
 			if (g) {
 				games::game chosen = *g;
 				start(chosen);
-			} else
+			} else {
+				/* like a menu: a plugin's windows close onto the
+				   background, not onto the wall */
+				fb->paintBackgroundBoxRel(x, y, w, h);
 				g_Plugins->startPlugin(p->number);
+			}
 			wall.build(systems, found, gamePlugins(), by_title);
 			paint();
 			timeout_end = CRCInput::calcTimeoutEnd(timeout);
