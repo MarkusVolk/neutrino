@@ -1395,7 +1395,9 @@ static void commandReadSIfromXML(int connfd, char *data, const unsigned dataLeng
 {
 	sendEmptyResponse(connfd, NULL, 0);
 
-	if (dataLength > 100)
+	/* an EPG directory of up to 4096 bytes; the buffer holds
+	   dataLength + 1 bytes */
+	if (dataLength > 4096)
 		return ;
 	data[dataLength] = '\0';
 	startXMLReader((std::string)data + "/");
@@ -1506,7 +1508,9 @@ static void commandSetXMLTVUrls(int connfd, char *data, const unsigned dataLengt
 static void commandWriteSI2XML(int connfd, char *data, const unsigned dataLength)
 {
 	sendEmptyResponse(connfd, NULL, 0);
-	if (mySIeventsOrderUniqueKey.empty() || readersBusy() || (dataLength > 100)){
+	/* an EPG directory of up to 4096 bytes; the buffer holds
+	   dataLength + 1 bytes */
+	if (mySIeventsOrderUniqueKey.empty() || readersBusy() || (dataLength > 4096)){
 		eventServer->sendEvent(CSectionsdClient::EVT_WRITE_SI_FINISHED, CEventServer::INITID_SECTIONSD);
 		return;
 	}
