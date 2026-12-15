@@ -2049,7 +2049,7 @@ std::string convertDVBUTF8(const char *data, int len, int table, int tsidonid)
 //			eDebug("(0x10)text encoded in ISO-8859-%d",n);
 		if (len < 3)
 			return "";
-		int n=(data[i+1]<<8)|(data[i+2]);
+		int n=((unsigned char)data[i+1]<<8)|(unsigned char)data[i+2];
 		i += 3;
 		switch(n)
 		{
@@ -2131,7 +2131,7 @@ std::string convertDVBUTF8(const char *data, int len, int table, int tsidonid)
 		if (!code) {
 			if (table == 65) { // unicode
 				if (i+1 < len) {
-					code=(data[i] << 8) | data[i+1];
+					code=((unsigned char)data[i] << 8) | (unsigned char)data[i+1];
 					i += 2;
 				}
 				else /* half a character at the end */
