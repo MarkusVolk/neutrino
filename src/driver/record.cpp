@@ -1207,6 +1207,16 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 	MakeExtFileName(channel, ext_file_name);
 	cstrncpy(&(filename[pos]), UTF8_TO_FILESYSTEM_ENCODING(ext_file_name.c_str()), FILENAMEBUFFERSIZE - pos);
 
+	/* a file of that name belongs to another recording: number this one */
+	const size_t len = strlen(filename);
+	for (unsigned int i = 2; i < 1000 && access((std::string(filename) + ".ts").c_str(), F_OK) == 0; i++) {
+		char number[16];
+		snprintf(number, sizeof(number), "_%03u", i);
+		if (len + strlen(number) >= FILENAMEBUFFERSIZE)
+			break;
+		strcpy(filename + len, number);
+	}
+
 	if(autoshift)
 		strncat(filename, "_temp",FILENAMEBUFFERSIZE - strlen(filename)-1);
 
