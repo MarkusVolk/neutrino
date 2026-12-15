@@ -93,7 +93,9 @@ void CCPicture::setPicture(const std::string &name, const int &w, const int &h)
 		dx_tmp = dx_orig;
 		dy_tmp = dy_orig;
 	}
-	else
+	/* a picture whose size cannot be read has no aspect ratio: the side
+	   asked as 0 stays 0 */
+	else if (dx_orig > 0 && dy_orig > 0)
 	{
 		if (w == 0)
 			dx_tmp = static_cast<int>(static_cast<float>(dx_orig) / dy_ratio);
