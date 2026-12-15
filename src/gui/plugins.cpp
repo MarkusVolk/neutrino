@@ -121,11 +121,13 @@ void CPlugins::scanDir(const char *dir)
 		std::string filename(namelist[i]->d_name);
 		free(namelist[i]);
 
-		int pos = filename.find(".cfg");
-		if (pos > -1)
+		/* at the end only: a copy like x.cfg.bak or x.cfg~ is no plugin */
+		static const std::string ending(".cfg");
+		if (filename.size() > ending.size() &&
+		    filename.compare(filename.size() - ending.size(), ending.size(), ending) == 0)
 		{
 			plugin new_plugin;
-			new_plugin.filename = filename.substr(0, pos);
+			new_plugin.filename = filename.substr(0, filename.size() - ending.size());
 			fname = dir;
 			fname += '/';
 			new_plugin.cfgfile = fname.append(new_plugin.filename);
@@ -214,6 +216,10 @@ bool CPlugins::parseCfg(plugin *plugin_data)
 	bool reject = false;
 
 	inFile.open(plugin_data->cfgfile.c_str());
+	/* a description that does not open, such as a link to a file that
+	   is gone, describes no plugin */
+	if (!inFile.is_open())
+		return false;
 
 	while (linecount < 20 && getline(inFile, line[linecount++]))
 	{};
