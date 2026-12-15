@@ -2732,6 +2732,7 @@ const char * locale_real_names[] =
 	"recording.fill_text",
 	"recording.is_running",
 	"recording.mark_ads",
+	"recording.scrambled",
 	"recording.start",
 	"recording.startstop_msg",
 	"recording.stop",

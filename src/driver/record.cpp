@@ -50,6 +50,7 @@
 #include <system/setting_helpers.h>
 #include <system/fsmounter.h>
 #include <system/recording_cover.h>
+#include <system/recordings.h>
 #include <system/helpers.h>
 
 #include <driver/display.h>
@@ -162,6 +163,7 @@ CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo,
 	Directory = dir;
 	autoshift = timeshift;
 	failed = false;
+	scrambled = 0;
 	numpids = 0;
 
 	cMovieInfo = new CMovieInfo();
@@ -228,6 +230,18 @@ int CRecordInstance::GetStatus()
 	if (record)
 		return record->GetStatus();
 	return 0;
+}
+
+/* called with every check_timer; the keys of a channel may take a while to
+   come and may fail for a moment */
+bool CRecordInstance::BecameScrambled()
+{
+	const int checks = 3;
+	if (autoshift || IS_WEBCHAN(channel_id) || !numpids || scrambled >= checks || Age() < 20)
+		return false;
+	unsigned short pid = allpids.PIDs.vpid ? allpids.PIDs.vpid : apids[0];
+	scrambled = recordings::scrambled(std::string(filename) + ".ts", pid) ? scrambled + 1 : 0;
+	return scrambled == checks;
 }
 
 
@@ -1915,7 +1929,7 @@ void CRecordManager::StopPostProcess()
 	RestoreNeutrino();
 	StartNextRecording();
 	RunStopScript();
-	if(!InstanceStatus())
+	if(!InstanceStatus() && scrambled.empty())
 		g_RCInput->killTimer(check_timer);
 
 	/* in live TV only; the player, playing the recording perhaps, zaps
@@ -1946,6 +1960,34 @@ bool CRecordManager::Update(const t_channel_id channel_id)
 
 	mutex.unlock();
 	return found;
+}
+
+/* A recording may run and end in standby: its warning waits until somebody
+ * is there to read it, and keeps check_timer going. */
+void CRecordManager::CheckScrambled()
+{
+	mutex.lock();
+	for (recmap_iterator_t it = recmap.begin(); it != recmap.end(); ++it) {
+		if (!it->second->BecameScrambled())
+			continue;
+		printf("[recordmanager] %s.ts is scrambled\n", it->second->GetFileName());
+		MI_MOVIE_INFO *mi = it->second->GetMovieInfo();
+		if (g_settings.scrambled_message)
+			scrambled.push_back(mi->epgTitle.empty() ? mi->channelName : mi->channelName + ": " + mi->epgTitle);
+	}
+	bool running = !recmap.empty() || shift;
+	mutex.unlock();
+
+	if (scrambled.empty() || CNeutrinoApp::getInstance()->getMode() == NeutrinoModes::mode_standby ||
+	    CFrameBuffer::getInstance()->displayHandedOver())
+		return;
+	std::string text = g_Locale->getText(LOCALE_RECORDING_SCRAMBLED);
+	for (size_t i = 0; i < scrambled.size(); i++)
+		text += "\n" + scrambled[i];
+	scrambled.clear();
+	if (!running)
+		g_RCInput->killTimer(check_timer);
+	DisplayErrorMessage(text.c_str());
 }
 
 int CRecordManager::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data)
@@ -1998,6 +2040,7 @@ int CRecordManager::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data
 			return messages_return::handled;
 		}
 		else if(data == check_timer) {
+			CheckScrambled();
 			if(CNeutrinoApp::getInstance()->getMode() != NeutrinoModes::mode_standby) {
 				int have_err = 0;
 				bool locked = mutex.trylock();

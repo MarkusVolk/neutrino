@@ -103,6 +103,7 @@ class CRecordInstance
 		int		recording_id;
 		bool		autoshift;
 		bool		failed;		/* the recording thread gave up, set from that thread */
+		int		scrambled;	/* checks in a row that found the stream scrambled */
 
 		std::string	Directory;
 		char		filename[FILENAMEBUFFERSIZE];
@@ -155,6 +156,8 @@ class CRecordInstance
 		bool Failed() { return failed; };
 		/* seconds since it started */
 		time_t Age() { return time(NULL) - start_time; };
+		/* true once, when the stream has been written scrambled for a while */
+		bool BecameScrambled();
 		int tshift_mode;
 		void SetStopMessage(const char* text) {rec_stop_msg = text;} ;
 		int  GetStatus();
@@ -195,6 +198,7 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		uint32_t	check_timer;
 		bool		error_display;
 		bool		warn_display;
+		std::vector<std::string> scrambled;	/* recordings the viewer is still to be told of */
 
 		/* taken again by the same thread: starting a recording changes the
 		 * mode, and the mode change asks for the timeshift to end */
@@ -212,6 +216,7 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		bool RecordingRunningLocked();
 		int RecordCountLocked();
 		void ShowRecordIcon();
+		void CheckScrambled();
 		CRecordInstance * FindInstance(t_channel_id);
 		CRecordInstance * FindRecording(t_channel_id);
 		CRecordInstance * FindInstanceID(int recid);

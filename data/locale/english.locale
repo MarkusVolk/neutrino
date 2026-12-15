@@ -2705,6 +2705,7 @@ recording.failed Recording failed!
 recording.fill_text Record medium is filled up to %d%%. Nevertheless start record?
 recording.is_running This channel already recording. Start new record?
 recording.mark_ads Find commercials by the channel logo
+recording.scrambled The channel was not descrambled. This recording cannot be played:
 recording.start Start recording, please wait ...
 recording.startstop_msg Message when recording is start/stop
 recording.stop Stop recording, please wait ...

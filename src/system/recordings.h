@@ -65,6 +65,8 @@ namespace recordings
 	bool find(const std::string &id, std::string &rel, std::string &path);
 	bool busy(const std::string &path);
 	std::string without_ts(const std::string &path);
+	/* whether the newest packets of a pid in a .ts are still scrambled */
+	bool scrambled(const std::string &path, unsigned short pid);
 	/* a new title, with the files renamed to it; rel becomes their new place */
 	bool rename(std::string &rel, const std::string &title, failure &why);
 	/* plays it in the main loop, from any thread */

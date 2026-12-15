@@ -37,6 +37,7 @@ extern CPictureViewer *g_PicViewer; /* neutrino.cpp */
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -123,6 +124,31 @@ bool recordings::busy(const std::string &path)
 {
 	struct stat st;
 	return stat(path.c_str(), &st) == 0 && time(NULL) - st.st_mtime < 30;
+}
+
+bool recordings::scrambled(const std::string &path, unsigned short pid)
+{
+	const off_t packet = 188, count = 2000;
+	int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		return false;
+	struct stat st;
+	std::vector<unsigned char> buf(packet * count);
+	ssize_t got = -1;
+	if (fstat(fd, &st) == 0 && st.st_size >= packet * count)
+		got = pread(fd, buf.data(), buf.size(), (st.st_size / packet - count) * packet);
+	close(fd);
+	int clear = 0, locked = 0;
+	for (ssize_t i = 0; i + packet <= got; i += packet) {
+		const unsigned char *p = &buf[i];
+		if (p[0] != 0x47 || ((p[1] & 0x1f) << 8 | p[2]) != pid || !(p[3] & 0x10))
+			continue;
+		if (p[3] & 0xc0)
+			locked++;
+		else
+			clear++;
+	}
+	return locked > clear;
 }
 
 /* the parts of a second title, between "║" or "|", trimmed and not empty */

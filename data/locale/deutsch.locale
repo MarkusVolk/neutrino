@@ -2705,6 +2705,7 @@ recording.failed Aufzeichnung ist fehlgeschlagen!
 recording.fill_text Das Aufnahmemedium ist zu %d%% gefüllt. Trotzdem aufnehmen?
 recording.is_running Folgende Aufnahme läuft bereits! Neue Aufnahme starten?
 recording.mark_ads Werbung am Senderlogo erkennen
+recording.scrambled Der Sender wurde nicht entschlüsselt. Diese Aufnahme lässt sich nicht abspielen:
 recording.start Starte Aufnahme, bitte warten ...
 recording.startstop_msg Meldung bei Aufnahme Start/Ende
 recording.stop Beende Aufnahme, bitte warten ...
