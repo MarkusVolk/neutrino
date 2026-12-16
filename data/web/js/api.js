@@ -71,13 +71,13 @@ export async function api(path, { method = "GET", body } = {}) {
 	return r.json();
 }
 
-/* Sends a file to an extension in pieces. The answer says where to go on, so
- * what arrived before a lost connection, or in an earlier try, is not sent
- * again. */
+/* Sends a file to an extension in pieces, one of a chosen folder with its path
+ * in there. The answer says where to go on, so what arrived before a lost
+ * connection, or in an earlier try, is not sent again. */
 export async function upload(id, file, { progress = () => {}, signal } = {}) {
-	const piece = 4 << 20;
+	const piece = 4 << 20, name = encodeURIComponent(file.webkitRelativePath || file.name);
 	for (let at = 0, misses = 0; ;) {
-		const query = `name=${encodeURIComponent(file.name)}&offset=${at}&size=${file.size}&modified=${file.lastModified}`;
+		const query = `name=${name}&offset=${at}&size=${file.size}&modified=${file.lastModified}`;
 		const init = { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, credentials: "same-origin",
 			body: file.slice(at, at + piece), signal };
 		if (state.csrf)

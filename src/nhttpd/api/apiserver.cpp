@@ -2187,8 +2187,8 @@ void ep_device_delete(Call &c)
  *    "level": "system", "upload": "/media/record/cloud/.upload"}
  * The page runs the one command named there, with arguments of its own
  * but without a shell, at the level given (write at least, system when
- * none is given). With "upload" it may also leave files in that directory,
- * which the command has to make. */
+ * none is given). With "upload" it may also leave files and folders in that
+ * directory, which the command has to make. */
 struct Extension
 {
 	std::string id, title, icon, command, upload;
@@ -2349,23 +2349,31 @@ void ep_ext_run(Call &c)
 	send_json(c.out, 200, out);
 }
 
-/* a name for a file in one directory, nothing hidden and no path */
-bool valid_file_name(const std::string &name)
+/* a name for a file, with folders before it or without, nothing hidden and
+ * nothing that leads out of the directory */
+bool valid_file_path(const std::string &path)
 {
-	if (name.empty() || name.size() > 200 || name[0] == '.')
+	if (path.size() > 1000)
 		return false;
-	for (unsigned char ch : name)
-		if (ch < 0x20 || ch == 0x7f || ch == '/')
+	std::istringstream in(path + "/");
+	for (std::string name; std::getline(in, name, '/');) {
+		if (name.empty() || name.size() > 200 || name[0] == '.')
 			return false;
+		for (unsigned char ch : name)
+			if (ch < 0x20 || ch == 0x7f)
+				return false;
+	}
 	return true;
 }
 
 /* PUT ext/<id>/upload?name=&offset=&size=&modified= with a piece of the
- * file as the body, modified in milliseconds since 1970. A piece that does
- * not go on where the last one ended gets a 409 with what is there as
- * "received", so a lost connection costs one piece. Until the last one the
- * file is called <name>.<size>.<modified>.part: another file of that name
- * is not taken for the rest of this one. */
+ * file as the body, modified in milliseconds since 1970. The name may have
+ * folders before it, they are made. A piece that does not go on where the
+ * last one ended gets a 409 with what is there as "received", so a lost
+ * connection costs one piece, and the first piece of a file that is there
+ * already is answered as complete. Until the last one the file is called
+ * <name>.<size>.<modified>.part: another file of that name is not taken for
+ * the rest of this one. */
 void ep_ext_upload(Call &c)
 {
 	Extension e;
@@ -2379,9 +2387,9 @@ void ep_ext_upload(Call &c)
 	}
 	std::string name = c.q("name");
 	uint64_t offset, size, modified, piece = c.in.body.size();
-	if (!valid_file_name(name) || !parse_uint(c.q("offset"), offset) || !parse_uint(c.q("size"), size)
+	if (!valid_file_path(name) || !parse_uint(c.q("offset"), offset) || !parse_uint(c.q("size"), size)
 			|| !parse_uint(c.q("modified"), modified) || !size || size > (uint64_t) 1 << 42 || offset > size || piece > size - offset || (!piece && offset < size)) {
-		problem(c.out, 400, "bad-query", "name is that of a file without a path, the piece at offset is within size");
+		problem(c.out, 400, "bad-query", "name is that of a file, below folders or not, the piece at offset is within size");
 		return;
 	}
 	struct Fd
@@ -2390,19 +2398,41 @@ void ep_ext_upload(Call &c)
 		explicit Fd(int f) : fd(f) {}
 		~Fd() { if (fd >= 0) close(fd); }
 	};
-	Fd dir(open(e.upload.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
-	if (dir.fd < 0) {
+	Fd top(open(e.upload.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+	if (top.fd < 0) {
 		problem(c.out, 409, "no-upload-directory", "the directory for the files is not there");
 		return;
 	}
 	/* one piece at a time */
-	if (flock(dir.fd, LOCK_EX) != 0) {
+	if (flock(top.fd, LOCK_EX) != 0) {
 		problem(c.out, 500, "not-written", strerror(errno));
+		return;
+	}
+	Fd dir(fcntl(top.fd, F_DUPFD_CLOEXEC, 0));
+	for (size_t end; dir.fd >= 0 && (end = name.find('/')) != std::string::npos; name.erase(0, end + 1)) {
+		std::string folder = name.substr(0, end);
+		mkdirat(dir.fd, folder.c_str(), 0755);
+		int below = openat(dir.fd, folder.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		int err = errno;
+		close(dir.fd);
+		dir.fd = below;
+		errno = err;
+	}
+	if (dir.fd < 0) {
+		problem(c.out, 500, "not-written", strerror(errno));
+		return;
+	}
+	Json::Value v(Json::objectValue);
+	struct stat st;
+	if (!offset && fstatat(dir.fd, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(st.st_mode) && (uint64_t) st.st_size == size
+			&& (uint64_t) st.st_mtim.tv_sec * 1000 + st.st_mtim.tv_nsec / 1000000 == modified) {
+		v["received"] = Json::UInt64(size);
+		v["complete"] = true;
+		send_json(c.out, 200, v);
 		return;
 	}
 	std::string part = name + "." + std::to_string(size) + "." + std::to_string(modified) + ".part";
 	Fd file(openat(dir.fd, part.c_str(), O_WRONLY | O_APPEND | O_NOFOLLOW | O_CLOEXEC | (offset ? 0 : O_CREAT), 0644));
-	struct stat st;
 	st.st_size = 0;
 	if (file.fd < 0 && errno == ENOENT) {
 		/* not begun, or deleted since */
@@ -2410,7 +2440,6 @@ void ep_ext_upload(Call &c)
 		problem(c.out, 500, "not-written", "the file cannot be opened");
 		return;
 	}
-	Json::Value v(Json::objectValue);
 	if ((uint64_t) st.st_size != offset) {
 		v["received"] = Json::UInt64(st.st_size);
 		problem(c.out, 409, "other-offset", "the next piece starts elsewhere", v);
