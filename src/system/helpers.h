@@ -137,6 +137,9 @@ void wakeup_hdd(const char *hdd_dir);
    and what is written there would land in the flash of the box */
 bool drive_missing(const std::string &dir);
 int check_dir(const char *dir, bool allow_tmp = false);
+/* the bytes statfs() counts f_blocks, f_bfree and f_bavail in, 0 if unknown */
+struct statfs;
+uint64_t statfs_block_unit(const struct statfs &s);
 bool get_fs_usage(const char *dir, uint64_t &btotal, uint64_t &bused, long *bsize = NULL);
 bool get_mem_usage(unsigned long &total, unsigned long &free);
 int mySleep(int sec);

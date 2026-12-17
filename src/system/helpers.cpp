@@ -806,6 +806,13 @@ int check_dir(const char *dir, bool allow_tmp)
 	return ret;
 }
 
+uint64_t statfs_block_unit(const struct statfs &s)
+{
+	if (s.f_frsize > 0)
+		return s.f_frsize;
+	return s.f_bsize > 0 ? s.f_bsize : 0;
+}
+
 bool get_fs_usage(const char *dir, uint64_t &btotal, uint64_t &bused, long *bsize/*=NULL*/)
 {
 	btotal = bused = 0;
@@ -816,7 +823,7 @@ bool get_fs_usage(const char *dir, uint64_t &btotal, uint64_t &bused, long *bsiz
 		btotal = s.f_blocks;
 		bused = s.f_blocks - s.f_bfree;
 		if (bsize != NULL)
-			*bsize = s.f_bsize;
+			*bsize = (long) statfs_block_unit(s);
 		//printf("fs (%s): total %llu used %llu\n", dir, btotal, bused);
 		return true;
 	}
