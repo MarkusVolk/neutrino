@@ -4726,6 +4726,9 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		}
 		if(data == scrambled_timer) {
 			scrambled_timer = 0;
+			/* a file plays: the picture is not the channel's */
+			if (mode == NeutrinoModes::mode_ts)
+				return messages_return::handled;
 			/* getBlank() tells of a blanked output only on some boxes; a
 			   decoder without a picture gives no size */
 			int w = 0, h = 0, r = 0;

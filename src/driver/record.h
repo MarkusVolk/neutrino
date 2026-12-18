@@ -259,7 +259,8 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		bool AskToStop(const t_channel_id channel_id, const int recid = 0);
 		int  exec(CMenuTarget* parent, const std::string & actionKey);
 		bool StartAutoRecord(bool silent = false);
-		bool StopAutoRecord();
+		/* play_out: the player may play the file to its end */
+		bool StopAutoRecord(bool play_out = false);
 		void StopAutoTimer();
 		/* the timer that starts the timeshift, where one may run */
 		void ArmTimeshift();

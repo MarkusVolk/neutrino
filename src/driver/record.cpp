@@ -1713,10 +1713,10 @@ bool CRecordManager::StopTimeshiftLocked(bool play_out)
 	return true;
 }
 
-bool CRecordManager::StopAutoRecord()
+bool CRecordManager::StopAutoRecord(bool play_out)
 {
 	mutex.lock();
-	bool stopped = StopTimeshiftLocked();
+	bool stopped = StopTimeshiftLocked(play_out);
 	mutex.unlock();
 	printf("%s: %s\n", __FUNCTION__, stopped ? "timeshift stopped" : "no timeshift");
 
@@ -2081,7 +2081,7 @@ int CRecordManager::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data
 					restartTimeshift = true;
 				mutex.unlock();
 				if (shift_failed)
-					StopAutoRecord();
+					StopAutoRecord(CMoviePlayerGui::getInstance().timeshift);
 				//printf("%s: check status: show err %d warn %d have_err %d\n", __FUNCTION__, error_display, warn_display, have_err); //FIXME
 				if (have_err) {
 					if ((have_err & REC_STATUS_OVERFLOW) && error_display) {
