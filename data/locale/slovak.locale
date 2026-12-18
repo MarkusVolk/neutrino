@@ -3595,7 +3595,7 @@ wizard.message_check_for_updates Aktualizácia
 wizard.message_check_for_updates_ask_enable Mali by sa aktualizácie v budúcnosti kontrolovať automaticky? Kontrola bude prebiehať automaticky na pozadí pri každom štarte. Kontrolu je možné kedykoľvek spustiť aj manuálne a je možné ju upraviť pomocou nastavení aktualizácie.
 wizard.message_check_for_updates_ask_now Skontrolovať teraz dostupnosť aktualizácií?
 wizard.welcome_head Vitajte v sprievodcovi nastavení
-wizard.welcome_text Neutrino je určený pre set-top boxy a je udržiavaný komunitou Tuxboxu a žije z podpory užívateľov a mnohých dobrovoľných prispievateľov.\nAk potrebujete pomoc alebo máte návrhy, nájdete chyby, neváhajte nás kontaktovať.\nStránky podpory alebo kontakt a / alebo webové adresy nájdete v hlavnom menu v časti 'Informácie'.\nNasledujúce kroky vás prevedú úvodnou inštaláciou zariadenia.\nDôležité: Váš set-top box je možné pohodlne ovládať \nprostredníctvom webového rozhrania pre správu časovača alebo živého televízneho vysielania vo webovom prehliadači.\nNedovoľte, aby bol prístupný pre nedôveryhodné siete!\nChceš pokračovať?
+wizard.welcome_text Neutrino je používateľské rozhranie pre set-top boxy a počítače. Toto vydanie sa vyvíja samostatne a vychádza z Tuxbox-Neutrino.\nAdresu projektu nájdete v hlavnom menu v časti 'Informácie'.\nNasledujúce kroky vás prevedú úvodnou inštaláciou zariadenia.\nDôležité: Váš set-top box je možné pohodlne ovládať \nprostredníctvom webového rozhrania pre správu časovača alebo živého televízneho vysielania vo webovom prehliadači.\nNedovoľte, aby bol prístupný pre nedôveryhodné siete!\nChceš pokračovať?
 word.after po
 word.from z
 word.in v
