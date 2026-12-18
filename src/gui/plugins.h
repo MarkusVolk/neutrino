@@ -158,6 +158,9 @@ class CPlugins
 		int startScriptPlugin(int number);
 		int startTerminalPlugin(int number);
 		int startFullscreenPlugin(int number);
+		/* whether the data of a game is there; hasData() says so on the
+		   screen if not, and offers the installer */
+		bool isInstalled(int number) const;
 		bool hasData(int number);
 		/* a program on the whole display, argv its command; picture is what
 		   the display of the box shows meanwhile. With end_on_exit the exit

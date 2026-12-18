@@ -649,10 +649,14 @@ static bool existsInAnyCase(const std::string &path)
 	return exists;
 }
 
-/* whether the data of a game is there; if not, the installer is offered */
+bool CPlugins::isInstalled(int number) const
+{
+	return plugin_list[number].data.empty() || existsInAnyCase(plugin_list[number].data);
+}
+
 bool CPlugins::hasData(int number)
 {
-	if (plugin_list[number].data.empty() || existsInAnyCase(plugin_list[number].data))
+	if (isInstalled(number))
 		return true;
 
 	std::string name = plugin_list[number].name;

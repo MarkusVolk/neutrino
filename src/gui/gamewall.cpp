@@ -225,7 +225,7 @@ static std::vector<CGameWall::Plugin> gamePlugins()
 	std::vector<CGameWall::Plugin> list;
 	std::string dir = games::directory();
 	for (int i = 0; i < g_Plugins->getNumberOfPlugins(); i++) {
-		if (g_Plugins->getType(i) != CPlugins::P_TYPE_GAME || g_Plugins->isHidden(i))
+		if (g_Plugins->getType(i) != CPlugins::P_TYPE_GAME || g_Plugins->isHidden(i) || !g_Plugins->isInstalled(i))
 			continue;
 		std::string file = g_Plugins->getFileName(i);
 		std::string picture = programIcon(file);
