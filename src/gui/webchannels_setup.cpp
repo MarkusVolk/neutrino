@@ -333,6 +333,7 @@ int CWebChannelsSetup::Show()
 	}
 
 	delete m;
+	m = NULL;
 	return res;
 }
 

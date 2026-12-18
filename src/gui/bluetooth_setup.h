@@ -64,6 +64,7 @@ class CBluetoothSetup : public CMenuTarget, public CBluezPairingUI
 		~CBluetoothSetup();
 
 		int exec(CMenuTarget *parent, const std::string &actionKey);
+		void hide() { if (menu) menu->hide(); }
 
 		/* there is an adapter and BlueZ lets us use it */
 		static bool available();

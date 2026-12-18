@@ -50,6 +50,7 @@ class CWlanSetup : public CMenuTarget
 		CWlanSetup();
 
 		int exec(CMenuTarget *parent, const std::string &actionKey);
+		void hide() { if (menu) menu->hide(); }
 
 		/* there is a wireless device and the backend lets us use it */
 		static bool available();

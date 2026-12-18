@@ -45,6 +45,7 @@ class CWebChannelsSetup : public CMenuTarget, CChangeObserver
 	public:
 		CWebChannelsSetup();
 		int exec(CMenuTarget *parent, const std::string &actionKey);
+		void hide() { if (m) m->hide(); }
 		int Show();
 		bool changeNotify(const neutrino_locale_t OptionName, void *data);
 

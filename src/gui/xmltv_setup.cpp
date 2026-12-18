@@ -29,6 +29,7 @@
 
 CXMLTVSetup::CXMLTVSetup()
 {
+	m = NULL;
 	width = 55;
 	selected = -1;
 	item_offset = 0;
@@ -182,5 +183,6 @@ int CXMLTVSetup::Show()
 	}
 
 	delete m;
+	m = NULL;
 	return res;
 }

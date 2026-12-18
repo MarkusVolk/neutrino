@@ -39,6 +39,7 @@ class CXMLTVSetup : public CMenuTarget
 		CXMLTVSetup();
 		~CXMLTVSetup();
 		int exec(CMenuTarget *parent, const std::string &actionKey);
+		void hide() { if (m) m->hide(); }
 		int Show();
 };
 
