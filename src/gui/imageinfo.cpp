@@ -441,9 +441,11 @@ void CImageInfo::initSupportInfo()
 	//www
 	v_info.push_back({g_Locale->getText(LOCALE_IMAGEINFO_HOMEPAGE),	support.getHomepage()});
 	//doc
-	v_info.push_back({g_Locale->getText(LOCALE_IMAGEINFO_DOKUMENTATION), support.getDocs()});
+	if (!support.getDocs().empty())
+		v_info.push_back({g_Locale->getText(LOCALE_IMAGEINFO_DOKUMENTATION), support.getDocs()});
 	//support
-	v_info.push_back({g_Locale->getText(LOCALE_IMAGEINFO_FORUM),	support.getForum()});
+	if (!support.getForum().empty())
+		v_info.push_back({g_Locale->getText(LOCALE_IMAGEINFO_FORUM),	support.getForum()});
 }
 
 void CImageInfo::initAPIVersions()
@@ -497,7 +499,7 @@ void CImageInfo::InitInfos()
 			cc_info->addCCItem(item);
 
 		//add an offset before homepage and license and at the end
-		if (v_info[i].caption == g_Locale->getText(LOCALE_IMAGEINFO_CREATOR) || v_info[i].caption == g_Locale->getText(LOCALE_IMAGEINFO_FORUM)){
+		if (v_info[i].caption == g_Locale->getText(LOCALE_IMAGEINFO_CREATOR) || i == v_info.size() - 1){
 			CComponentsShapeSquare *spacer = new CComponentsShapeSquare(1, y_tmp+=item_offset, 1, item_offset);
 			//spacer ist not visible!
 			spacer->allowPaint(false);

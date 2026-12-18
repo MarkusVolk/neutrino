@@ -28,10 +28,6 @@
 #include <fstream>
 #include <string>
 
-// Default URLs (compile-time fallbacks)
-#define DEFAULT_DOCS_URL   "https://wiki.tuxbox-neutrino.org"
-#define DEFAULT_FORUM_URL  "https://forum.tuxbox-neutrino.org"
-
 // Config file paths
 #define OS_RELEASE_FILE    "/etc/os-release"
 
@@ -55,8 +51,8 @@ void CSupportInfo::loadUrls()
 {
 	// Set compile-time defaults
 	homepage = PACKAGE_URL;
-	docs = DEFAULT_DOCS_URL;
-	forum = DEFAULT_FORUM_URL;
+	docs.clear();
+	forum.clear();
 
 	// Helper lambda to strip quotes from os-release values
 	auto stripQuotes = [](const std::string &s) -> std::string {

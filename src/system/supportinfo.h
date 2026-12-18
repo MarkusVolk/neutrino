@@ -33,7 +33,7 @@
  * URL resolution priority:
  * 1. /etc/os-release (freedesktop.org standard: HOME_URL, DOCUMENTATION_URL, SUPPORT_URL)
  * 2. IMAGE_VERSION_FILE (legacy: homepage=, docs=, forum=)
- * 3. Compile-time defaults (PACKAGE_URL, hardcoded wiki/forum URLs)
+ * 3. PACKAGE_URL as homepage; documentation and forum stay empty
  */
 class CSupportInfo
 {
