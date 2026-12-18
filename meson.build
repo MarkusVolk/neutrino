@@ -169,10 +169,10 @@ foreach h : ['dlfcn.h', 'inttypes.h', 'stdint.h', 'stdio.h', 'stdlib.h', 'string
 endforeach
 conf.set('STDC_HEADERS', 1)
 conf.set_quoted('PACKAGE', 'tuxbox-neutrino')
-conf.set_quoted('PACKAGE_NAME', 'Tuxbox-Neutrino')
+conf.set_quoted('PACKAGE_NAME', 'Neutrino')
 conf.set_quoted('PACKAGE_TARNAME', 'tuxbox-neutrino')
 conf.set_quoted('PACKAGE_VERSION', meson.project_version())
-conf.set_quoted('PACKAGE_STRING', 'Tuxbox-Neutrino ' + meson.project_version())
+conf.set_quoted('PACKAGE_STRING', 'Neutrino ' + meson.project_version())
 conf.set_quoted('PACKAGE_BUGREPORT', '')
 conf.set_quoted('PACKAGE_URL', 'https://github.com/MarkusVolk/neutrino')
 conf.set_quoted('VERSION', meson.project_version())
