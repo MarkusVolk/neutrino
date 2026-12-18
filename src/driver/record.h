@@ -141,7 +141,9 @@ class CRecordInstance
 
 		virtual record_error_msg_t Record();
 		virtual bool Stop(bool remove_event = true);
-		bool Update();
+		/* ended: the recording was stopped for new PIDs and did not start
+		   again, so nothing of it runs any more */
+		bool Update(bool &ended);
 		bool KeepTimeshift(bool from_start);
 
 		void SetRecordingId(int id) { recording_id = id; };
@@ -209,8 +211,8 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		void RestoreNeutrino(void);
 		void StartNextRecording();
 		void StopPostProcess();
-		void StopInstance(CRecordInstance * inst, bool remove_event = true);
-		bool StopTimeshiftLocked(bool play_out = false);
+		void StopInstance(CRecordInstance * inst, bool remove_event = true, bool stopped = false);
+		bool StopTimeshiftLocked(bool play_out = false, bool stopped = false);
 		void EndTimeshiftOfLocked(t_channel_id channel_id);
 		void AddInstanceLocked(CRecordInstance * inst);
 		bool RecordingRunningLocked();

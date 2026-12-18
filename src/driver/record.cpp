@@ -592,11 +592,12 @@ static CZapitAudioChannel::ZapitAudioChannelType audio_type_from_apid_response(C
 	return CZapitAudioChannel::MPEG;
 }
 
-bool CRecordInstance::Update()
+bool CRecordInstance::Update(bool &ended)
 {
         APIDList apid_list;
 	APIDList::iterator it;
 	bool update = false;
+	ended = false;
 
 	CZapitChannel * channel = CServiceManager::getInstance()->FindChannel(channel_id);
 	if(channel == NULL) {
@@ -606,6 +607,7 @@ bool CRecordInstance::Update()
 
 	if(channel->getVideoPid() != allpids.PIDs.vpid) {
 		Stop(false);
+		ended = true;
 		/* without a new name, filename still names the recording just
 		   stopped, and Start() would empty that file */
 		if (MakeFileName(channel) != RECORD_OK) {
@@ -617,6 +619,7 @@ bool CRecordInstance::Update()
 		FillMovieInfo(channel, apid_list);
 		record_error_msg_t ret =  Start(channel /*, apid_list*/);
 		if(ret == RECORD_OK) {
+			ended = false;
 			CCamManager::getInstance()->Start(channel_id, CCamManager::RECORD, true);
 			return true;
 		}
@@ -1700,7 +1703,7 @@ void CRecordManager::ArmTimeshift()
  * and its file goes. With play_out it only stops writing, and the player
  * plays what is there to its end. The caller holds mutex. In the record
  * path a recording takes its tuner over, nothing else is to follow. */
-bool CRecordManager::StopTimeshiftLocked(bool play_out)
+bool CRecordManager::StopTimeshiftLocked(bool play_out, bool stopped)
 {
 	g_RCInput->killTimer (shift_timer);
 	g_RCInput->killTimer (shift_end_timer);
@@ -1711,7 +1714,8 @@ bool CRecordManager::StopTimeshiftLocked(bool play_out)
 
 	std::string file = inst->GetFileName();
 	shift = NULL;
-	inst->Stop();
+	if (!stopped)
+		inst->Stop();
 	delete inst;
 	if (!play_out) {
 		CMoviePlayerGui::getInstance().stopTimeshift();
@@ -1841,17 +1845,22 @@ bool CRecordManager::SameTransponder(const t_channel_id channel_id)
 
 /* ends what a stop key or a question chose: a recording, or the timeshift
  * the way it always ends. The caller holds mutex. */
-void CRecordManager::StopInstance(CRecordInstance * inst, bool remove_event)
+/* stopped: its Stop(false) ran already, a second one would give the frontend
+   and the CAM back twice; the timer event is what it left */
+void CRecordManager::StopInstance(CRecordInstance * inst, bool remove_event, bool stopped)
 {
 	if (inst == shift) {
-		StopTimeshiftLocked();
+		StopTimeshiftLocked(false, stopped);
 		return;
 	}
 	/* first erase - then stop, because Stop() reset recording_id to 0 */
 	recmap.erase(inst->GetRecordingId());
-	inst->Stop(remove_event);
-	if (!inst->Failed())
-		queueCover(inst, false);
+	if (!stopped) {
+		inst->Stop(remove_event);
+		if (!inst->Failed())
+			queueCover(inst, false);
+	} else if (remove_event && inst->GetRecordingId())
+		g_Timerd->stopTimerEvent(inst->GetRecordingId());
 	/* the timeshift the recording of the live channel kept from starting */
 	if (inst->GetChannelId() == CZapit::getInstance()->GetCurrentChannelID())
 		restartTimeshift = true;
@@ -1974,20 +1983,36 @@ bool CRecordManager::Update(const t_channel_id channel_id)
 
 	/* a timeshift being played and the recording that took its place */
 	bool found = false;
-	for (recmap_iterator_t it = recmap.begin(); it != recmap.end(); it++) {
-		if (it->second->GetChannelId() == channel_id) {
-			it->second->Update();
-			found = true;
+	bool any_ended = false;
+	for (recmap_iterator_t it = recmap.begin(); it != recmap.end();) {
+		CRecordInstance * inst = (it++)->second;
+		if (inst->GetChannelId() != channel_id)
+			continue;
+		found = true;
+		bool ended;
+		inst->Update(ended);
+		/* stopped for new PIDs and not started again: it goes as a
+		   recording that was stopped */
+		if (ended) {
+			StopInstance(inst, true, true);
+			any_ended = true;
 		}
 	}
 	if (FindTimeshiftOf(channel_id)) {
-		shift->Update();
 		found = true;
+		bool ended;
+		shift->Update(ended);
+		if (ended) {
+			StopInstance(shift, true, true);
+			any_ended = true;
+		}
 	}
 	if (!found)
 		printf("%s: channel %" PRIx64 " not recording\n", __func__, channel_id);
 
 	mutex.unlock();
+	if (any_ended)
+		StopPostProcess();
 	return found;
 }
 
