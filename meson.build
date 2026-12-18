@@ -1,5 +1,5 @@
 project('neutrino', 'c', 'cpp',
-	version : '2026.10.33',
+	version : '2026.12.18',
 	license : 'GPL-2.0-or-later',
 	meson_version : '>= 1.3.0',
 	default_options : [
