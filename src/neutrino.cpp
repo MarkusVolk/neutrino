@@ -3562,12 +3562,10 @@ TIMER_START();
 	/* once the saved guide is read; new EPG and a late drive look again */
 	series_timers::kick(180);
 
-	/* the start logo stays until the channel is on its way */
-	if (startlogo)
-	{
-		startlogo = false;
+	/* the start logo stays until the channel is on its way; in radio mode the
+	   picture of the radio has taken its place already */
+	if (startlogo && mode != NeutrinoModes::mode_radio && mode != NeutrinoModes::mode_webradio)
 		frameBuffer->stopFrame();
-	}
 	for (size_t i = 0; i < early_timer_msgs.size(); i++)
 		if (!g_RCInput->postMsg(early_timer_msgs[i].first, early_timer_msgs[i].second, false))
 			delete[] (unsigned char*) early_timer_msgs[i].second;
