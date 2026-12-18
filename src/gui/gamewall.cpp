@@ -355,7 +355,7 @@ int CGames::show()
 	while (loop) {
 		neutrino_msg_t msg;
 		neutrino_msg_data_t data;
-		g_RCInput->getMsgAbsoluteTimeout(&msg, &data, &timeout_end);
+		g_RCInput->getMsgAbsoluteTimeout(&msg, &data, &timeout_end, true);
 		if (msg <= CRCInput::RC_MaxRC)
 			timeout_end = CRCInput::calcTimeoutEnd(timeout);
 

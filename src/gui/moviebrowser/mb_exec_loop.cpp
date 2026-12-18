@@ -127,7 +127,7 @@ int CMovieBrowser::exec(const char* path)
 		"back: leaves an open series on the wall, mute: delete (the viewer confirms it at the TV)");
 	while (loop)
 	{
-		g_RCInput->getMsgAbsoluteTimeout(&msg, &data, &timeoutEnd);
+		g_RCInput->getMsgAbsoluteTimeout(&msg, &data, &timeoutEnd, wall());
 
 		result = onButtonPress(msg);
 		if (result == false)
