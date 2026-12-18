@@ -5672,7 +5672,7 @@ void CNeutrinoApp::ExitRun(int exit_code, bool ask)
 	stopPlayBack();
 
 	frameBuffer->paintBackground();
-	frameBuffer->showFrame("shutdown.svg");
+	frameBuffer->showFrame("shutdown.jpg");
 
 	delete cHddStat::getInstance();
 	/* Stopped, not deleted: the web server's threads ask it until _exit(). */
