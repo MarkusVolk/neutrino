@@ -975,8 +975,8 @@ void CNetworkSetup::testNetworkSettings()
 	std::string defaultsite = "www.google.de";
 
 	//set test-URL and test-IP
-	std::string test_URL = "tuxbox-neutrino.org";
-	std::string test_IP = "89.31.143.1";
+	std::string test_URL = "dns.quad9.net";
+	std::string test_IP = "9.9.9.9";
 
 	// get testsite from image metadata, fallback to legacy /.version
 	CConfigFile config('\t');
