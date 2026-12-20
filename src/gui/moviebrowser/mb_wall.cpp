@@ -80,7 +80,11 @@ CCoverWall::Tile CMovieWall::single(size_t item) const
 {
 	const MI_MOVIE_INFO *m = movies[item];
 	std::string episode = episodeOf(m);
-	return { m->serieName.empty() ? titleOf(m) : m->serieName, episode.empty() ? dateOf(m) : episode, { item }, false };
+	/* the part a title ends with is not said twice */
+	std::string title = titleOf(m), base = recordings::without_part(title);
+	if (base != title && episode.find(title.substr(base.size() + 2, title.size() - base.size() - 3)) != std::string::npos)
+		title = base;
+	return { m->serieName.empty() ? title : m->serieName, episode.empty() ? dateOf(m) : episode, { item }, false };
 }
 
 CCoverWall::Tile CMovieWall::groupTile(const std::string &name, const std::vector<size_t> &list, bool series) const
