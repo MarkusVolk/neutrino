@@ -267,6 +267,16 @@ static void step(unsigned int id)
 				arrived(ui);
 				return;
 			}
+			if (!ui)
+			{
+				/* the chosen entry closed the menus */
+				std::string closed = "\"" + current->path[current->next ? current->next - 1 : 0] + "\" closed the menus";
+				if (current->chosen_in && current->next == current->path.size())
+					finish(true, closed);
+				else
+					stop(closed);
+				return;
+			}
 			if (!menu)
 			{
 				stop("stopped at a dialog; answer it with tv_select or tv_input"
