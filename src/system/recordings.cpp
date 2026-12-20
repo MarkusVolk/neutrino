@@ -466,7 +466,7 @@ bool recordings::play(const std::string &rel, failure &why)
 	if (!main_call::post([title, path] {
 			std::string t = title, f = path;
 			CMoviePlayerGui::getInstance().SetFile(t, f);
-			CMoviePlayerGui::getInstance().exec(NULL, "http");
+			CMoviePlayerGui::getInstance().exec(NULL, "recording");
 		}))
 		return fail(why, 503, "busy", "the box did not take the playback");
 	return true;

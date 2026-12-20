@@ -1234,6 +1234,23 @@ int CMoviePlayerGui::exec(CMenuTarget * parent, const std::string & actionKey)
 		is_file_player = true;
 		PlayFile();
 	}
+	else if (actionKey == "recording") {
+		/* one the box was told to play from outside the movie browser */
+		isMovieBrowser = true;
+		is_file_player = true;
+		movie_info.clear();
+		movie_info.file.Name = file_name;
+		struct stat st;
+		if (stat(file_name.c_str(), &st) == 0) {
+			movie_info.file.Time = st.st_mtime;
+			movie_info.file.Size = st.st_size;
+		}
+		CMovieInfo cmi;
+		if (cmi.loadMovieInfo(&movie_info))
+			p_movie_info = &movie_info;
+		if (prepareFile(&movie_info.file))
+			PlayFile();
+	}
 	else if (actionKey == "http_lua") {
 		isHTTP = true;
 		isLuaPlay = true;
@@ -1245,7 +1262,7 @@ int CMoviePlayerGui::exec(CMenuTarget * parent, const std::string & actionKey)
 		return menu_return::RETURN_REPAINT;
 	}
 
-	while(!isHTTP && !isUPNP && SelectFile()) {
+	while(!isHTTP && !isUPNP && actionKey != "recording" && SelectFile()) {
 		if (timeshift != TSHIFT_MODE_OFF) {
 			CVFD::getInstance()->ShowIcon(FP_ICON_TIMESHIFT, true);
 			PlayFile();
