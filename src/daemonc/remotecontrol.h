@@ -37,6 +37,8 @@
 #include <zapit/client/zapitclient.h>
 
 #include <vector>
+#include <OpenThreads/Mutex>
+#include <OpenThreads/ScopedLock>
 #include <string>
 
 struct st_rmsg
@@ -98,6 +100,10 @@ class CRemoteControl
 		// SubChannel/NVOD - Details
 		CSubServiceListSorted subChannels;
 		int selected_subchannel;
+		/* the main loop changes the list; other threads ask for the
+		   subchannel that is on */
+		OpenThreads::Mutex sub_mutex;
+		bool getSubChannel(t_channel_id &id, std::string &name);
 		bool are_subchannels;
 		bool needs_nvods;
 		int director_mode;
@@ -112,6 +118,7 @@ class CRemoteControl
 		void queryAPIDs();
 		void setAPID(uint32_t APID);
 		void processAPIDnames();
+		void clearSubChannels(int selected = -1);
 		const std::string &setSubChannel(const int numSub, const bool force_zap = false);
 		const std::string &subChannelUp(void);
 		const std::string &subChannelDown(void);

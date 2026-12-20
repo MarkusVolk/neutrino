@@ -188,8 +188,7 @@ int CRemoteControl::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data
 				current_PIDs.APIDs.clear();
 				has_ac3 = false;
 
-				subChannels.clear();
-				selected_subchannel = -1;
+				clearSubChannels();
 				director_mode = 0;
 				needs_nvods = (msg == NeutrinoMessages:: EVT_ZAP_ISNVOD);
 
@@ -250,7 +249,7 @@ int CRemoteControl::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data
 
 				if (selected_subchannel <= 0 && info_CN.flags & CSectionsdClient::epgflags::current_has_linkagedescriptors)
 				{
-					subChannels.clear();
+					clearSubChannels(selected_subchannel);
 					getSubChannels();
 				}
 
@@ -383,6 +382,7 @@ void CRemoteControl::getSubChannels()
 			{
 				are_subchannels = true;
 				//printf("CRemoteControl::getSubChannels linkedServices.size %d\n", linkedServices.size());
+				sub_mutex.lock();
 				for (unsigned int i = 0; i < linkedServices.size(); i++)
 				{
 					subChannels.push_back(CSubService(
@@ -394,6 +394,7 @@ void CRemoteControl::getSubChannels()
 					if ((subChannels[i].getChannelID() & 0xFFFFFFFFFFFFULL) == (current_channel_id & 0xFFFFFFFFFFFFULL))
 						selected_subchannel = i;
 				}
+				sub_mutex.unlock();
 				copySubChannelsToZapit();
 
 				char *p = new char[sizeof(t_channel_id)];
@@ -425,6 +426,7 @@ void CRemoteControl::getNVODs()
 						NVODs[i].zeit.startzeit,
 						NVODs[i].zeit.dauer);
 
+					OpenThreads::ScopedLock<OpenThreads::Mutex> lock(sub_mutex);
 					CSubServiceListSorted::iterator e = subChannels.begin();
 					for (; e != subChannels.end(); ++e)
 					{
@@ -450,7 +452,9 @@ void CRemoteControl::getNVODs()
 			else
 			{
 				// sollte nur passieren, wenn die aktuelle Sendung vorbei ist?!
+				sub_mutex.lock();
 				selected_subchannel = -1;
+				sub_mutex.unlock();
 			}
 		}
 	}
@@ -691,6 +695,23 @@ void CRemoteControl::setAPID(uint32_t APID)
 
 static const std::string empty_string;
 
+void CRemoteControl::clearSubChannels(int selected)
+{
+	OpenThreads::ScopedLock<OpenThreads::Mutex> lock(sub_mutex);
+	subChannels.clear();
+	selected_subchannel = selected;
+}
+
+bool CRemoteControl::getSubChannel(t_channel_id &id, std::string &name)
+{
+	OpenThreads::ScopedLock<OpenThreads::Mutex> lock(sub_mutex);
+	if (selected_subchannel <= 0 || selected_subchannel >= (int)subChannels.size())
+		return false;
+	id = subChannels[selected_subchannel].getChannelID();
+	name = subChannels[selected_subchannel].subservice_name;
+	return true;
+}
+
 const std::string &CRemoteControl::setSubChannel(const int numSub, const bool force_zap)
 {
 	if ((numSub < 0) || (numSub >= (int)subChannels.size()))
@@ -699,7 +720,9 @@ const std::string &CRemoteControl::setSubChannel(const int numSub, const bool fo
 	if ((selected_subchannel == numSub) && (!force_zap))
 		return empty_string;
 
+	sub_mutex.lock();
 	selected_subchannel = numSub;
+	sub_mutex.unlock();
 	current_sub_channel_id = subChannels[numSub].getChannelID();
 	g_InfoViewer->chanready = 0;
 	g_RCInput->killTimer(scrambled_timer);
@@ -765,8 +788,7 @@ void CRemoteControl::zapTo_ChannelID(const t_channel_id channel_id, const std::s
 	current_PIDs.APIDs.clear();
 	has_ac3 = false;
 
-	subChannels.clear();
-	selected_subchannel = -1;
+	clearSubChannels();
 	needs_nvods = false;
 	director_mode = 0;
 

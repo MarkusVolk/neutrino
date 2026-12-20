@@ -1078,9 +1078,8 @@ void CLCD4l::ParseInfo(uint64_t parseID, bool newID, bool firstRun)
 		}
 		else if (m_ModeChannel)
 		{
-			if (m_ModeChannel > 1)
-				Service = g_RemoteControl->subChannels[g_RemoteControl->selected_subchannel].subservice_name;
-			else
+			t_channel_id sub;
+			if (m_ModeChannel < 2 || !g_RemoteControl->getSubChannel(sub, Service))
 				Service = g_RemoteControl->getCurrentChannelName();
 
 			/*
@@ -1721,14 +1720,9 @@ uint64_t CLCD4l::GetParseID()
 
 	if (ID == NeutrinoModes::mode_tv || ID == NeutrinoModes::mode_webtv || ID == NeutrinoModes::mode_radio || ID == NeutrinoModes::mode_webradio)
 	{
-		if (!(g_RemoteControl->subChannels.empty()) && (g_RemoteControl->selected_subchannel > 0))
-			m_ModeChannel = 2;
-		else
-			m_ModeChannel = 1;
-
-		if (m_ModeChannel > 1)
-			ID = g_RemoteControl->subChannels[g_RemoteControl->selected_subchannel].getChannelID();
-		else
+		std::string name;
+		m_ModeChannel = g_RemoteControl->getSubChannel(ID, name) ? 2 : 1;
+		if (m_ModeChannel < 2)
 			ID = CZapit::getInstance()->GetCurrentChannelID();
 	}
 	//printf("[CLCD4l] %s: %llx\n", __FUNCTION__, ID);
