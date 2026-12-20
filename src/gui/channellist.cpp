@@ -1658,12 +1658,20 @@ void CChannelList::virtual_zap_mode(bool up)
 	bool showEPG = false;
 	int epgpos = 0;
 
+	/* painted anew only for another channel or programme, or when a
+	 * message took the infobar away or gave it the live channel: the
+	 * messages in between would make it flicker, and they must not hold
+	 * off the end */
+	bool show = true;
+	uint64_t timeoutEnd = 0;
 	while(1) {
-		if (channel)
+		if (show)
+			timeoutEnd = CRCInput::calcTimeoutEnd(15); // not user changable
+		if (channel && (show || !g_InfoViewer->is_visible || g_InfoViewer->get_current_channel_id() != channel->getChannelID()))
 			g_InfoViewer->showTitle(channel, true, epgpos);
-
+		show = false;
 		epgpos = 0;
-		g_RCInput->getMsg(&msg, &data, 15*10); // 15 seconds, not user changable
+		g_RCInput->getMsgAbsoluteTimeout(&msg, &data, &timeoutEnd);
 
 		if ((msg == CRCInput::RC_left) || (msg == CRCInput::RC_right)) {
 			if (!bouquetList->Bouquets.empty())
@@ -1671,9 +1679,11 @@ void CChannelList::virtual_zap_mode(bool up)
 			else
 				channel = CNeutrinoApp::getInstance()->channelList->getPrevNextChannel(msg, sl);
 			bactive = bouquetList->getActiveBouquetNumber();
+			show = true;
 		}
 		else if (msg == CRCInput::RC_up || msg == CRCInput::RC_down) {
 			epgpos = (msg == CRCInput::RC_up) ? -1 : 1;
+			show = true;
 		}
 		else if ((msg == CRCInput::RC_ok) || (CNeutrinoApp::getInstance()->backKey(msg)) || (msg == CRCInput::RC_timeout)) {
 			if(msg == CRCInput::RC_ok)
