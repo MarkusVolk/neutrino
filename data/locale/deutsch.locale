@@ -2404,10 +2404,14 @@ movieplayer.help_button_7 10 Minuten zurück
 movieplayer.help_button_8 Zum Filmende springen
 movieplayer.help_button_9 10 Minuten vor
 movieplayer.help_button_backward Schneller Rücklauf
+movieplayer.help_button_down Tonspuren, Untertitel und Markierungen
 movieplayer.help_button_forward Schneller Vorlauf
+movieplayer.help_button_left Zurückspringen, mit jedem Druck weiter
 movieplayer.help_button_menu Hauptmenü öffnen
 movieplayer.help_button_pause Pause / Weiter
+movieplayer.help_button_right Vorspringen, mit jedem Druck weiter
 movieplayer.help_button_stop Stopp
+movieplayer.help_button_up Infos zur Sendung
 movieplayer.plugin Movieplayer-Plugin
 movieplayer.starting Wiedergabe starten ...
 movieplayer.titles Titel

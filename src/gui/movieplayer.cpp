@@ -60,6 +60,7 @@
 #include <driver/record.h>
 #include <driver/fontrenderer.h>
 #include <eitd/edvbstring.h>
+#include <eitd/sectionsd.h>
 #include <system/helpers.h>
 #include <system/helpers-json.h>
 
@@ -3277,8 +3278,12 @@ bool CMoviePlayerGui::SetPosition(int pos, bool absolute)
 	}
 	mutex.unlock();
 
-	if (res)
-		g_RCInput->postMsg(CRCInput::RC_info, 0);
+	if (res) {
+		if (ownRecording())
+			showState();
+		else
+			g_RCInput->postMsg(CRCInput::RC_info, 0);
+	}
 
 	return res;
 }
@@ -3354,6 +3359,211 @@ void CMoviePlayerGui::quickZap(neutrino_msg_t msg)
 	}
 }
 
+/* the keys of a recording of the box and of the timeshift; true when the key
+   was one of them. Any other key takes the bar off the screen. */
+bool CMoviePlayerGui::recordingKey(neutrino_msg_t msg)
+{
+	if (!ownRecording() || msg == CRCInput::RC_timeout || msg == CRCInput::RC_nokey || msg > CRCInput::RC_MaxRC)
+		return false;
+
+	if (CNeutrinoApp::getInstance()->backKey(msg) && bar.visible()) {
+		bar.hide();
+		return true;
+	}
+	if (g_info.hw_caps->rc_e2_keys && (msg == CRCInput::RC_tv || msg == CRCInput::RC_radio))
+		msg = CRCInput::RC_info;
+
+	/* a key the viewer gave to something else keeps that */
+	const int bound[] = { g_settings.mpkey_plugin, g_settings.mpkey_stop, g_settings.mpkey_play, g_settings.mpkey_pause,
+		g_settings.mpkey_rewind, g_settings.mpkey_forward, g_settings.mpkey_audio, g_settings.mpkey_subtitle,
+		g_settings.mpkey_bookmark, g_settings.mpkey_time, g_settings.mpkey_goto, g_settings.mpkey_next_repeat_mode };
+	if (std::find(std::begin(bound), std::end(bound), (int) msg) != std::end(bound)) {
+		bar.hide(true);
+		return false;
+	}
+
+	switch (msg) {
+	case CRCInput::RC_ok:
+		if (bar.onButtons()) {
+			std::function<void()> press = bar.button();
+			bar.hide(true);
+			press();
+			clearSubtitle();
+			return true;
+		}
+		if (bar.seeking()) {
+			jumpTo(bar.takeSeek());
+			return true;
+		}
+		setPaused(playstate == CMoviePlayerGui::PLAY);
+		break;
+	case CRCInput::RC_left:
+	case CRCInput::RC_right:
+		if (bar.onButtons())
+			bar.moveButton(msg == CRCInput::RC_right);
+		else if (duration > 0)
+			/* the end of the timeshift is the live picture; the player
+			 * is done with a recording at its very end */
+			bar.seek(msg == CRCInput::RC_right, position, timeshift != TSHIFT_MODE_OFF ? duration : duration - 10 * 1000);
+		break;
+	case CRCInput::RC_down:
+		if (!bar.visible())
+			bar.setButtons(barButtons());
+		if (!bar.onButtons())
+			bar.enterButtons();
+		break;
+	case CRCInput::RC_up:
+		if (bar.onButtons()) {
+			bar.leaveButtons();
+			break;
+		}
+		/* fall through */
+	case CRCInput::RC_info:
+		bar.hide(true);
+		showProgramme();
+		return true;
+	default:
+		if (msg == (neutrino_msg_t) g_settings.key_volumeup || msg == (neutrino_msg_t) g_settings.key_volumedown || msg == CRCInput::RC_spkr)
+			bar.repaint();
+		else
+			bar.hide(true);
+		return false;
+	}
+	showState();
+	return true;
+}
+
+std::vector<CPlayerBar::Button> CMoviePlayerGui::barButtons()
+{
+	std::vector<CPlayerBar::Button> buttons;
+	buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_AUDIO), [this] { selectAudioPid(); } });
+	if (is_file_player) {
+		buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_SUBTITLE), [this] { selectSubtitle(); } });
+		std::vector<int> positions;
+		std::vector<std::string> titles;
+		playback->GetChapters(positions, titles);
+		if (!positions.empty())
+			buttons.push_back({ g_Locale->getText(LOCALE_MOVIEPLAYER_CHAPTERS), [this] { selectChapter(); } });
+	}
+	if (isMovieBrowser)
+		buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_BOOKMARK), [this] {
+			handleMovieBrowser((neutrino_msg_t) g_settings.mpkey_bookmark, position);
+		} });
+	return buttons;
+}
+
+CPlayerBar::State CMoviePlayerGui::barState()
+{
+	CPlayerBar::State s;
+	s.title = p_movie_info && !p_movie_info->epgTitle.empty() ? p_movie_info->epgTitle : pretty_name;
+	s.position = position;
+	s.duration = duration;
+	s.icon = NEUTRINO_ICON_PLAY;
+	if (playstate == CMoviePlayerGui::PAUSE)
+		s.icon = NEUTRINO_ICON_PAUSE;
+	else if (playstate == CMoviePlayerGui::FF || playstate == CMoviePlayerGui::REW) {
+		s.icon = playstate == CMoviePlayerGui::FF ? NEUTRINO_ICON_FF : NEUTRINO_ICON_REW;
+		s.speed = to_string(abs(speed)) + "x";
+	}
+	return s;
+}
+
+/* jumps once the presses have ended and keeps the bar up to date */
+void CMoviePlayerGui::updateBar()
+{
+	if (bar.seekDue())
+		jumpTo(bar.takeSeek());
+	if (bar.stays() && playstate != CMoviePlayerGui::PAUSE)
+		bar.show();
+	if (playstate < CMoviePlayerGui::PLAY || !bar.wanted()) {
+		bar.hide();
+		return;
+	}
+	if (!bar.visible()) {
+		bar.repaint();
+		if (!bar.onButtons())
+			bar.setButtons(barButtons());
+		clearSubtitle();
+	}
+	bar.paint(barState());
+}
+
+void CMoviePlayerGui::showState()
+{
+	if (ownRecording())
+		bar.show(playstate == CMoviePlayerGui::PAUSE);
+	else
+		callInfoViewer();
+}
+
+/* the programme that plays, in the timeshift the one of the moment shown */
+void CMoviePlayerGui::showProgramme()
+{
+	if (timeshift == TSHIFT_MODE_OFF) {
+		showMovieInfo();
+		return;
+	}
+	t_channel_id channel_id = CNeutrinoApp::getInstance()->channelList->getActiveChannel_ChannelID();
+	CZapitChannel *channel = CServiceManager::getInstance()->FindChannel(channel_id);
+	time_t shown = time(NULL) - std::max(duration - position, 0) / 1000;
+	CChannelEventList events;
+	CEitManager::getInstance()->getEventsServiceKey(channel ? channel->getEpgID() : channel_id, events);
+	for (CChannelEvent &e : events)
+		if (e.startTime <= shown && shown < e.startTime + (time_t) e.duration) {
+			time_t start = e.startTime;
+			g_EpgData->show(channel_id, e.eventID, &start);
+			return;
+		}
+	g_EpgData->show(channel_id);
+}
+
+void CMoviePlayerGui::jumpTo(int target)
+{
+	if (timeshift != TSHIFT_MODE_OFF && target >= duration - 5000) {
+		backToLive();
+		return;
+	}
+	if (playstate > CMoviePlayerGui::PAUSE)
+		setPaused(false);
+	if (SetPosition(target, true))
+		position = target;
+}
+
+void CMoviePlayerGui::backToLive()
+{
+	playstate = CMoviePlayerGui::STOPPED;
+	keyPressed = CMoviePlayerGui::PLUGIN_PLAYSTATE_STOP;
+	ClearQueue();
+}
+
+/* the time shown while winding goes with it */
+void CMoviePlayerGui::dropForcedTime()
+{
+	if (time_forced) {
+		time_forced = false;
+		FileTimeOSD->kill();
+	}
+	FileTimeOSD->setMpTimeForced(false);
+}
+
+void CMoviePlayerGui::setPaused(bool pause)
+{
+	dropForcedTime();
+	playstate = pause ? CMoviePlayerGui::PAUSE : CMoviePlayerGui::PLAY;
+	speed = pause ? 0 : 1;
+	playback->SetSpeed(speed);
+	updateLcd();
+}
+
+std::string CMoviePlayerGui::describe()
+{
+	if (!ownRecording())
+		return "A video plays, no menu is open; keys: play, pause, stop, forward, rewind, info.\n";
+	return std::string("A video plays, no menu is open; keys: ok pauses and plays on, left and right jump, further with "
+		"each press, up shows the programme, down goes to the buttons, stop.\n") +
+		(playstate == CMoviePlayerGui::PAUSE ? "Paused: " : "Plays: ") + bar.describe(barState());
+}
+
 void CMoviePlayerGui::PlayFileLoop(void)
 {
 	bool first_start = true;
@@ -3386,13 +3596,15 @@ void CMoviePlayerGui::PlayFileLoop(void)
 			updateLcd(show_playtime);
 		}
 		if (first_start) {
-			callInfoViewer();
+			showState();
 			first_start = false;
 		}
 
+		updateBar();
+
 		neutrino_msg_t msg = 0;
 		neutrino_msg_data_t data = 0;
-		g_RCInput->getMsg(&msg, &data, 10);	// 1 secs..
+		g_RCInput->getMsg_ms(&msg, &data, bar.wait(1000));
 
 		/* one key for both, as the two keys the player is bound to */
 		if (msg == CRCInput::RC_playpause)
@@ -3540,6 +3752,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 		{
 			if (CScreenSaver::getInstance()->canStart() && !CScreenSaver::getInstance()->isActive())
 			{
+				bar.hide(true);
 				videoDecoder->setBlank(true);
 				CScreenSaver::getInstance()->Start();
 			}
@@ -3554,11 +3767,16 @@ void CMoviePlayerGui::PlayFileLoop(void)
 				{
 					//ignore first keypress - just quit the screensaver and call infoviewer
 					g_RCInput->clearRCMsg();
-					callInfoViewer();
+					showState();
 					continue;
 				}
 
 			}
+		}
+
+		if (recordingKey(msg)) {
+			update_lcd = true;
+			continue;
 		}
 
 		const bool back_key = CNeutrinoApp::getInstance()->backKey(msg);
@@ -3586,10 +3804,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 			int jump = timeshiftJump(back);
 			playback->GetPosition(position, duration, isWebChannel);
 			if (!back && position + jump >= duration - 5000) {
-				/* forward up to the live picture: back to live */
-				playstate = CMoviePlayerGui::STOPPED;
-				keyPressed = CMoviePlayerGui::PLUGIN_PLAYSTATE_STOP;
-				ClearQueue();
+				backToLive();
 			} else if (back && position < jump) {
 				SetPosition(0, true);
 			} else {
@@ -3639,18 +3854,10 @@ void CMoviePlayerGui::PlayFileLoop(void)
 		} else if (msg == (neutrino_msg_t) g_settings.key_switchformat) {
 			g_videoSettings->SwitchFormat();
 		} else if (msg == (neutrino_msg_t) g_settings.mpkey_play && handle_key_play) {
-			if (time_forced) {
-				time_forced = false;
-				FileTimeOSD->kill();
-			}
-			FileTimeOSD->setMpTimeForced(false);
+			dropForcedTime();
 			if (playstate > CMoviePlayerGui::PLAY) {
-				playstate = CMoviePlayerGui::PLAY;
-				speed = 1;
-				playback->SetSpeed(speed);
-				updateLcd();
-				if (timeshift == TSHIFT_MODE_OFF)
-					callInfoViewer();
+				setPaused(false);
+				showState();
 			} else if (!filelist.empty()) {
 				disableOsdElements(MUTE);
 				CFileBrowser *playlist = new CFileBrowser();
@@ -3677,26 +3884,8 @@ void CMoviePlayerGui::PlayFileLoop(void)
 				enableOsdElements(MUTE);
 			}
 		} else if (msg == (neutrino_msg_t) g_settings.mpkey_pause && handle_key_pause) {
-			if (time_forced) {
-				time_forced = false;
-				FileTimeOSD->kill();
-			}
-			FileTimeOSD->setMpTimeForced(false);
-			if (playstate == CMoviePlayerGui::PAUSE) {
-				playstate = CMoviePlayerGui::PLAY;
-				//CVFD::getInstance()->ShowIcon(VFD_ICON_PAUSE, false);
-				speed = 1;
-				playback->SetSpeed(speed);
-			} else {
-				playstate = CMoviePlayerGui::PAUSE;
-				//CVFD::getInstance()->ShowIcon(VFD_ICON_PAUSE, true);
-				speed = 0;
-				playback->SetSpeed(speed);
-			}
-			updateLcd();
-
-			if (timeshift == TSHIFT_MODE_OFF)
-				callInfoViewer();
+			setPaused(playstate != CMoviePlayerGui::PAUSE);
+			showState();
 		} else if (msg == (neutrino_msg_t) g_settings.mpkey_bookmark) {
 #if HAVE_CST_HARDWARE || HAVE_LIBSTB_HAL
                         if (selectChapter() != 0)
@@ -3745,8 +3934,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 				time_forced = true;
 			}
 			FileTimeOSD->setMpTimeForced(true);
-			if (timeshift == TSHIFT_MODE_OFF)
-				callInfoViewer();
+			showState();
 		} else if (msg == CRCInput::RC_1) {	// Jump Backward 1 minute
 			SetPosition(-60 * 1000);
 		} else if (msg == CRCInput::RC_3) {	// Jump Forward 1 minute
@@ -3903,6 +4091,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 			lastmsg = msg;
 #endif
 	}
+	bar.hide();
 	printf("CMoviePlayerGui::PlayFile: exit, isMovieBrowser %d p_movie_info %p\n", isMovieBrowser, p_movie_info);
 	playstate = CMoviePlayerGui::STOPPED;
 	handleMovieBrowser((neutrino_msg_t) g_settings.mpkey_stop, position);
@@ -4320,7 +4509,8 @@ void CMoviePlayerGui::handleMovieBrowser(neutrino_msg_t msg, int /*position*/)
 	static int height = 65;
 
 	static int x = frameBuffer->getScreenX() + (frameBuffer->getScreenWidth() - width) / 2;
-	static int y = frameBuffer->getScreenY() + frameBuffer->getScreenHeight() - height - 20;
+	/* above the player bar */
+	static int y = CPlayerBar::top() - height - 20;
 
 	static CBox boxposition(x, y, width, height);	// window position for the hint boxes
 
@@ -4347,7 +4537,7 @@ void CMoviePlayerGui::handleMovieBrowser(neutrino_msg_t msg, int /*position*/)
 		new_bookmark.pos = 0;
 		// move in case osd position changed
 		int newx = frameBuffer->getScreenX() + (frameBuffer->getScreenWidth() - width) / 2;
-		int newy = frameBuffer->getScreenY() + frameBuffer->getScreenHeight() - height - 20;
+		int newy = CPlayerBar::top() - height - 20;
 		endHintBox.movePosition(newx, newy);
 		comHintBox.movePosition(newx, newy);
 		loopHintBox.movePosition(newx, newy);
@@ -4613,6 +4803,14 @@ void CMoviePlayerGui::showHelp()
 {
 	Helpbox helpbox(g_Locale->getText(LOCALE_MESSAGEBOX_INFO));
 	helpbox.addSeparator();
+	if (ownRecording()) {
+		helpbox.addLine(NEUTRINO_ICON_BUTTON_OKAY, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_PAUSE));
+		helpbox.addLine(NEUTRINO_ICON_BUTTON_LEFT, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_LEFT));
+		helpbox.addLine(NEUTRINO_ICON_BUTTON_RIGHT, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_RIGHT));
+		helpbox.addLine(NEUTRINO_ICON_BUTTON_UP, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_UP));
+		helpbox.addLine(NEUTRINO_ICON_BUTTON_DOWN, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_DOWN));
+		helpbox.addSeparatorLine();
+	}
 	helpbox.addLine(NEUTRINO_ICON_BUTTON_PAUSE, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_PAUSE));
 	helpbox.addLine(NEUTRINO_ICON_BUTTON_FORWARD, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_FORWARD));
 	helpbox.addLine(NEUTRINO_ICON_BUTTON_BACKWARD, g_Locale->getText(LOCALE_MOVIEPLAYER_HELP_BUTTON_BACKWARD));
@@ -4833,7 +5031,7 @@ bool CMoviePlayerGui::convertSubtitle(std::string &text)
 void CMoviePlayerGui::showSubtitle(neutrino_msg_data_t data)
 {
 	AVSubtitle * sub = (AVSubtitle *) data;
-	if (lock_subs) {
+	if (lock_subs || bar.visible()) {
 		if (sub) {
 			avsubtitle_free(sub);
 			delete sub;

@@ -59,6 +59,7 @@ libneutrino_gui_sources = [
 	'personalize.cpp',
 	'pictureviewer.cpp',
 	'pictureviewer_setup.cpp',
+	'playerbar.cpp',
 	'pluginlist.cpp',
 	'plugins.cpp',
 	'poweroff_menu.cpp',

@@ -1058,6 +1058,9 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 						showPos = 0;
 					showText(showPos, sy + toph, false);
 				}
+				/* the key that opened it over the film closes it at the top */
+				else if (CMoviePlayerGui::getInstance().Playing())
+					g_RCInput->postMsg(CRCInput::RC_info, 0);
 				break;
 			case CRCInput::RC_page_up:
 				if(isCurrentEPG(channel_id)){

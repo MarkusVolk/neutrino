@@ -1519,7 +1519,7 @@ static bool screen(std::string &result)
 	else if (CNeutrinoApp::getInstance()->getMode() == NeutrinoModes::mode_standby)
 		result = "The box is in standby.\n";
 	else if (CMoviePlayerGui::getInstance().Playing())
-		result = "A video plays, no menu is open; keys: play, pause, stop, forward, rewind, info.\n" + osd_state();
+		result = CMoviePlayerGui::getInstance().describe() + osd_state();
 	else
 	{
 		std::string ended = CHbbtv::ended(60);

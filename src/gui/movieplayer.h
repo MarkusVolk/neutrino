@@ -40,6 +40,7 @@
 #include <gui/moviebrowser/mb.h>
 #include <driver/movieinfo.h>
 #include <gui/widget/hintbox.h>
+#include <gui/playerbar.h>
 #include <gui/timeosd.h>
 #include <driver/record.h>
 #include <hardware/playback.h>
@@ -305,6 +306,22 @@ class CMoviePlayerGui : public CMenuTarget
 	bool waitUntilPlaybackStopped(const char *reason, int timeoutMs);
 
 	void quickZap(neutrino_msg_t msg);
+
+	/* a recording of the box and the timeshift: the arrow keys and OK work
+	 * the playing itself, and the player bar stands for the infobar */
+	CPlayerBar bar;
+	bool ownRecording() const { return timeshift != TSHIFT_MODE_OFF || (isMovieBrowser && filelist.empty()); }
+	bool recordingKey(neutrino_msg_t msg);
+	std::vector<CPlayerBar::Button> barButtons();
+	CPlayerBar::State barState();
+	void updateBar();
+	void showState();
+	void showProgramme();
+	void jumpTo(int target);
+	void backToLive();
+	void setPaused(bool pause);
+	void dropForcedTime();
+
 	void showHelp(void);
 	void callInfoViewer(bool init_vzap_it = true);
 	void fillPids();
@@ -372,6 +389,8 @@ class CMoviePlayerGui : public CMenuTarget
 	int exec(CMenuTarget* parent, const std::string & actionKey);
 	bool Playing() { return playing; };
 	std::string CurrentAudioName() { return currentaudioname; };
+	/* what plays and the keys for it, for a remote client */
+	std::string describe();
 	int GetSpeed() { return speed; }
 	int GetPosition() { return position; }
 	int GetDuration() { return duration; }
