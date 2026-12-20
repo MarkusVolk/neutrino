@@ -313,7 +313,6 @@ class CMoviePlayerGui : public CMenuTarget
 	CPlayerBar bar;
 	bool ownRecording() const { return timeshift != TSHIFT_MODE_OFF || (isMovieBrowser && filelist.empty()); }
 	bool recordingKey(neutrino_msg_t msg);
-	std::vector<CPlayerBar::Button> barButtons();
 	CPlayerBar::State barState();
 	void updateBar();
 	void showState();

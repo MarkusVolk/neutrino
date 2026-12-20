@@ -1,5 +1,5 @@
 /*
-	The bar of the player: title, position and buttons over a recording
+	The bar of the player: title, position and what the keys do, over a recording
 
 	It is drawn over the picture while the player goes on reading the keys,
 	and collects the presses of left and right into one jump.
@@ -25,7 +25,6 @@
 
 #include <gui/components/cc.h>
 
-#include <functional>
 #include <stdint.h>
 #include <string>
 #include <vector>
@@ -33,11 +32,6 @@
 class CPlayerBar
 {
 	public:
-		struct Button
-		{
-			std::string text;
-			std::function<void()> press;
-		};
 		struct State
 		{
 			std::string icon;
@@ -62,13 +56,6 @@ class CPlayerBar
 		void repaint() { last.clear(); }
 		void paint(const State &s);
 
-		void setButtons(const std::vector<Button> &b) { buttons = b; focus = -1; }
-		bool onButtons() const { return focus >= 0; }
-		void enterButtons() { focus = buttons.empty() ? -1 : 0; }
-		void leaveButtons() { focus = -1; }
-		void moveButton(bool right);
-		std::function<void()> button() const { return buttons[focus].press; }
-
 		/* each press jumps further, one the other way takes a step back */
 		void seek(bool forward, int position, int end);
 		bool seeking() const { return steps != 0; }
@@ -87,9 +74,6 @@ class CPlayerBar
 		CProgressBar scale;
 		/* what each row shows, to paint only what changed */
 		std::vector<std::string> last;
-
-		std::vector<Button> buttons;
-		int focus;
 
 		int steps;
 		int from;

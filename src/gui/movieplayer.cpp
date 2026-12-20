@@ -3414,13 +3414,6 @@ bool CMoviePlayerGui::recordingKey(neutrino_msg_t msg)
 
 	switch (msg) {
 	case CRCInput::RC_ok:
-		if (bar.onButtons()) {
-			std::function<void()> press = bar.button();
-			bar.hide(true);
-			press();
-			clearSubtitle();
-			return true;
-		}
 		if (bar.seeking()) {
 			jumpTo(bar.takeSeek());
 			return true;
@@ -3429,25 +3422,17 @@ bool CMoviePlayerGui::recordingKey(neutrino_msg_t msg)
 		break;
 	case CRCInput::RC_left:
 	case CRCInput::RC_right:
-		if (bar.onButtons())
-			bar.moveButton(msg == CRCInput::RC_right);
-		else if (duration > 0)
+		if (duration > 0)
 			/* the end of the timeshift is the live picture; the player
 			 * is done with a recording at its very end */
 			bar.seek(msg == CRCInput::RC_right, position, timeshift != TSHIFT_MODE_OFF ? duration : duration - 10 * 1000);
 		break;
 	case CRCInput::RC_down:
-		if (!bar.visible())
-			bar.setButtons(barButtons());
-		if (!bar.onButtons())
-			bar.enterButtons();
-		break;
+		bar.hide(true);
+		selectAudioPid();
+		clearSubtitle();
+		return true;
 	case CRCInput::RC_up:
-		if (bar.onButtons()) {
-			bar.leaveButtons();
-			break;
-		}
-		/* fall through */
 	case CRCInput::RC_info:
 		bar.hide(true);
 		showProgramme();
@@ -3461,25 +3446,6 @@ bool CMoviePlayerGui::recordingKey(neutrino_msg_t msg)
 	}
 	showState();
 	return true;
-}
-
-std::vector<CPlayerBar::Button> CMoviePlayerGui::barButtons()
-{
-	std::vector<CPlayerBar::Button> buttons;
-	buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_AUDIO), [this] { selectAudioPid(); } });
-	if (is_file_player) {
-		buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_SUBTITLE), [this] { selectSubtitle(); } });
-		std::vector<int> positions;
-		std::vector<std::string> titles;
-		playback->GetChapters(positions, titles);
-		if (!positions.empty())
-			buttons.push_back({ g_Locale->getText(LOCALE_MOVIEPLAYER_CHAPTERS), [this] { selectChapter(); } });
-	}
-	if (isMovieBrowser)
-		buttons.push_back({ g_Locale->getText(LOCALE_MPKEY_BOOKMARK), [this] {
-			handleMovieBrowser((neutrino_msg_t) g_settings.mpkey_bookmark, position);
-		} });
-	return buttons;
 }
 
 CPlayerBar::State CMoviePlayerGui::barState()
@@ -3511,8 +3477,6 @@ void CMoviePlayerGui::updateBar()
 	}
 	if (!bar.visible()) {
 		bar.repaint();
-		if (!bar.onButtons())
-			bar.setButtons(barButtons());
 		clearSubtitle();
 	}
 	bar.paint(barState());
@@ -3590,7 +3554,7 @@ std::string CMoviePlayerGui::describe()
 	if (!ownRecording())
 		return "A video plays, no menu is open; keys: play, pause, stop, forward, rewind, info.\n";
 	return std::string("A video plays, no menu is open; keys: ok pauses and plays on, left and right jump, further with "
-		"each press, up shows the programme, down goes to the buttons, stop.\n") +
+		"each press, up shows the programme, down opens the audio tracks and subtitles, stop.\n") +
 		(playstate == CMoviePlayerGui::PAUSE ? "Paused: " : "Plays: ") + bar.describe(barState());
 }
 
@@ -4479,6 +4443,16 @@ void CMoviePlayerGui::selectAudioPid()
 		}
 	}
 
+	/* the subtitles have their own window, one step from here */
+	const int subtitles = numpida + 1;
+	if (is_file_player) {
+		if (!numsubs)
+			playback->FindAllSubs(spids, sub_supported, &numsubs, slanguage);
+		APIDSelector.addItem(new CMenuSeparator(CMenuSeparator::LINE));
+		APIDSelector.addItem(new CMenuForwarder(LOCALE_SUBTITLES_HEAD, numsubs > 0, NULL, selector,
+					to_string(subtitles).c_str(), CRCInput::RC_yellow, NEUTRINO_ICON_BUTTON_YELLOW));
+	}
+
 	APIDSelector.addItem(new CMenuSeparator(CMenuSeparator::LINE));
 	extern CAudioSetupNotifier * audioSetupNotifier;
 	APIDSelector.addItem( new CMenuOptionChooser(LOCALE_AUDIOMENU_ANALOG_OUT, &g_settings.analog_out,
@@ -4487,6 +4461,10 @@ void CMoviePlayerGui::selectAudioPid()
 
 	APIDSelector.exec(NULL, "");
 	delete selector;
+	if (select == subtitles) {
+		selectSubtitle();
+		return;
+	}
 	printf("CMoviePlayerGui::selectAudioPid: selected %d (%x) current %x\n", select, (select >= 0) ? apids[select] : -1, currentapid);
 #if HAVE_CST_HARDWARE
 	if (select == numpida) {

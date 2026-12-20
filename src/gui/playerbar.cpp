@@ -26,6 +26,8 @@
 #include <driver/abstime.h>
 #include <driver/fontrenderer.h>
 #include <gui/color.h>
+#include <gui/widget/buttons.h>
+#include <gui/widget/icons.h>
 #include <system/settings.h>
 
 #include <algorithm>
@@ -39,7 +41,16 @@ static Font *titleFont() { return g_Font[SNeutrinoSettings::FONT_TYPE_MENU_TITLE
 static Font *textFont() { return g_Font[SNeutrinoSettings::FONT_TYPE_MENU]; }
 static int titleHeight() { return titleFont()->getHeight() + 2 * OFFSET_INNER_MID; }
 static int timeHeight() { return textFont()->getHeight() + OFFSET_INNER_MID; }
-static int buttonHeight() { return textFont()->getHeight() + 2 * OFFSET_INNER_SMALL; }
+
+/* what the keys do, as in the footer of a window */
+static const struct button_label keys[] = {
+	{ NEUTRINO_ICON_BUTTON_UP, LOCALE_MOVIEPLAYER_HELP_BUTTON_UP },
+	{ NEUTRINO_ICON_BUTTON_LEFT, LOCALE_MPKEY_REWIND },
+	{ NEUTRINO_ICON_BUTTON_RIGHT, LOCALE_MPKEY_FORWARD },
+	{ NEUTRINO_ICON_BUTTON_DOWN, LOCALE_MPKEY_AUDIO },
+};
+static const int key_count = sizeof(keys) / sizeof(keys[0]);
+static int footHeight() { return ::paintButtons(keys, key_count, 0, 0, 0, 0, 0, false); }
 
 static std::string timeText(int ms)
 {
@@ -50,7 +61,7 @@ static std::string timeText(int ms)
 }
 
 CPlayerBar::CPlayerBar()
-	: painted(false), until(0), x(0), y(0), w(0), h(0), focus(-1), steps(0), from(0), target(0), seek_at(0)
+	: painted(false), until(0), x(0), y(0), w(0), h(0), steps(0), from(0), target(0), seek_at(0)
 {
 	scale.setType(CProgressBar::PB_TIMESCALE);
 }
@@ -58,8 +69,8 @@ CPlayerBar::CPlayerBar()
 int CPlayerBar::top()
 {
 	CFrameBuffer *fb = CFrameBuffer::getInstance();
-	return fb->getScreenY() + fb->getScreenHeight() - titleHeight() - timeHeight() - buttonHeight()
-		- OFFSET_INNER_MID - 2 * OFFSET_INNER_LARGE;
+	return fb->getScreenY() + fb->getScreenHeight() - titleHeight() - timeHeight() - footHeight()
+		- OFFSET_INNER_MID - OFFSET_INNER_LARGE;
 }
 
 void CPlayerBar::show(bool stay)
@@ -73,7 +84,6 @@ void CPlayerBar::hide(bool keep)
 	if (painted)
 		CFrameBuffer::getInstance()->paintBackgroundBoxRel(x, y, w, h);
 	painted = false;
-	focus = -1;
 	steps = 0;
 	if (!keep || !stays())
 		until = 0;
@@ -93,12 +103,6 @@ int CPlayerBar::wait(int ms) const
 	if (painted)
 		left = std::min(left, until - now);
 	return std::max<int64_t>(left, 1);
-}
-
-void CPlayerBar::moveButton(bool right)
-{
-	int n = buttons.size();
-	focus = (focus + (right ? 1 : n - 1)) % n;
 }
 
 void CPlayerBar::seek(bool forward, int position, int end)
@@ -200,18 +204,10 @@ void CPlayerBar::paint(const State &s)
 		scale.setProgress(left + tw, row + th / 4, inner - 2 * tw, th / 2, std::min(std::max(position / 1000, 0), seconds), seconds);
 		scale.paint();
 	}
-	row += timeHeight();
 
-	if (changed(2, std::to_string(focus))) {
-		int bx = left;
-		for (size_t i = 0; i < buttons.size(); i++) {
-			bool on = (int)i == focus;
-			int bw = textFont()->getRenderWidth(buttons[i].text) + 2 * pad;
-			fb->paintBoxRel(bx, row, bw, buttonHeight(), on ? COL_MENUCONTENTSELECTED_PLUS_0 : body, RADIUS_MID);
-			textFont()->RenderString(bx + pad, row + (buttonHeight() + textFont()->getHeight()) / 2, bw, buttons[i].text,
-				on ? COL_MENUCONTENTSELECTED_TEXT : COL_MENUCONTENT_TEXT);
-			bx += bw + OFFSET_INNER_MID;
-		}
+	if (changed(2, "")) {
+		int fh = footHeight();
+		::paintButtons(keys, key_count, x, y + h - fh, w, fh, w);
 	}
 }
 
@@ -220,11 +216,5 @@ std::string CPlayerBar::describe(const State &s) const
 	std::string text = s.title + ", " + timeText(s.position) + " of " + timeText(s.duration) + "\n";
 	if (seeking())
 		text += "Jumps to " + timeText(target) + " (" + seekText() + ")\n";
-	if (painted) {
-		text += "Buttons:";
-		for (size_t i = 0; i < buttons.size(); i++)
-			text += (i ? ", " : " ") + buttons[i].text + ((int)i == focus ? " (selected)" : "");
-		text += "\n";
-	}
 	return text;
 }
