@@ -152,16 +152,19 @@ void CSpeech::settled()
 		return;
 	}
 	std::string title = ui->remoteSpeakTitle();
+	std::string group = ui->remoteSpeakGroup();
 	std::string focus = ui->remoteSpeakFocus();
-	if (ui != last_ui || title != last_title) {
-		std::string text = title;
-		if (!focus.empty())
-			text += (text.empty() ? "" : ". ") + focus;
+	bool window = ui != last_ui || title != last_title;
+	if (window || group != last_group || focus != last_focus) {
+		std::string text;
+		for (const std::string *part : { window ? &title : NULL, window || group != last_group ? &group : NULL, &focus })
+			if (part && !part->empty())
+				text += (text.empty() ? "" : ". ") + *part;
 		say(text);
-	} else if (focus != last_focus)
-		say(focus);
+	}
 	last_ui = ui;
 	last_title = title;
+	last_group = group;
 	last_focus = focus;
 }
 

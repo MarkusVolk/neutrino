@@ -55,8 +55,10 @@ class CRemoteUi
 		/* a remote client may read it, but only the viewer works it */
 		virtual bool remoteReadOnly() { return false; }
 		/* what the speech output says, in the language of the OSD: the
-		 * title when the window comes, then what is selected in it */
+		 * title when the window comes, then what is selected in it, with
+		 * the group it belongs to when that is another one than before */
 		virtual std::string remoteSpeakTitle() { return ""; }
+		virtual std::string remoteSpeakGroup() { return ""; }
 		virtual std::string remoteSpeakFocus() { return ""; }
 
 		/* a value as the speech output says it: a secret only as hidden */

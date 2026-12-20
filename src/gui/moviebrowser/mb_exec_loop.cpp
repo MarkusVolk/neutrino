@@ -122,6 +122,10 @@ int CMovieBrowser::exec(const char* path)
 			pane()->setSelectedLine(i);
 		updateMovieSelection();
 	};
+	remote_access.spoken = [this, pane, wall] {
+		return wall() ? m_wall.tileName() : pane() ? pane()->getLineText(pane()->getSelectedLine()) : std::string();
+	};
+	remote_access.group = [this, wall] { return wall() ? m_wall.shelfName() : std::string(); };
 	CRemoteList remote_list(remote_access, "plays the recording; in the filter pane it applies the filter, on the wall it opens a series",
 		"yellow: list or wall, red: sort, green: filter, left/right: next pane, blue: reload, info: details, play: mark, "
 		"back: leaves an open series on the wall, mute: delete (the viewer confirms it at the TV)");

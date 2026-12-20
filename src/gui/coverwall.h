@@ -69,6 +69,9 @@ class CCoverWall
 		std::string text(size_t i) const;
 		size_t current() const;
 		void select(size_t i);
+		/* the tile under the cursor and its shelf, for the speech output */
+		std::string tileName() const;
+		std::string shelfName() const;
 
 	protected:
 		/* the picture of an item, empty when it has none */

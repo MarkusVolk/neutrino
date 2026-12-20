@@ -354,6 +354,18 @@ std::string CCoverWall::text(size_t i) const
 	return "";
 }
 
+std::string CCoverWall::tileName() const
+{
+	const Tile *t = tile();
+	return !t ? "" : t->caption + (t->line2.empty() ? "" : ", " + t->line2);
+}
+
+/* an open group is one shelf to the listener, however many rows it takes */
+std::string CCoverWall::shelfName() const
+{
+	return inGroup() ? group : shelf < shelves.size() ? shelves[shelf].title : "";
+}
+
 size_t CCoverWall::current() const
 {
 	size_t n = 0;

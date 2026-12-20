@@ -39,6 +39,11 @@ class CRemoteList : public CRemoteUi
 			std::function<std::string(size_t)> text;
 			std::function<size_t()> selected;
 			std::function<void(size_t)> select;
+			/* for the speech output, where a line says more than the
+			 * viewer needs to hear: the line under the cursor and the
+			 * group it is in */
+			std::function<std::string()> spoken;
+			std::function<std::string()> group;
 		};
 		/* ok says what OK does, keys what the other keys do */
 		CRemoteList(const Access &access, const std::string &ok, const std::string &keys);
@@ -46,6 +51,7 @@ class CRemoteList : public CRemoteUi
 		bool remoteSelect(const std::string &what, std::string &error);
 		bool remoteWindow() { return true; }
 		std::string remoteSpeakTitle() { return access.title(); }
+		std::string remoteSpeakGroup() { return access.group ? access.group() : ""; }
 		std::string remoteSpeakFocus();
 
 	private:

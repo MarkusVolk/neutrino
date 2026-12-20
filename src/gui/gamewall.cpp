@@ -346,6 +346,8 @@ int CGames::show()
 	access.text = [&wall](size_t i) { return wall.text(i); };
 	access.selected = [&wall] { return wall.current(); };
 	access.select = [&wall](size_t i) { wall.select(i); wall.paint(); };
+	access.spoken = [&wall] { return wall.tileName(); };
+	access.group = [&wall] { return wall.shelfName(); };
 	CRemoteList remote(access, "starts the game", "green: fetches the missing covers, again: stops, yellow: by system or by title, info: details");
 
 	int ret = menu_return::RETURN_REPAINT;

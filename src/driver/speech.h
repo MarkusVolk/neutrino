@@ -71,6 +71,7 @@ class CSpeech
 		/* main loop only */
 		CRemoteUi *last_ui;
 		std::string last_title;
+		std::string last_group;
 		std::string last_focus;
 };
 

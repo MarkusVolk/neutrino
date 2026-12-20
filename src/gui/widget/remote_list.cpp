@@ -67,6 +67,8 @@ std::string CRemoteList::remoteSpeakFocus()
 	size_t count = access.count();
 	if (!count)
 		return g_Locale->getText(LOCALE_SPEECH_EMPTY);
+	if (access.spoken)
+		return access.spoken();
 	size_t selected = access.selected();
 	return selected < count ? access.text(selected) : "";
 }
