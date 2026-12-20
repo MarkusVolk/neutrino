@@ -2404,10 +2404,14 @@ movieplayer.help_button_7 10 minuten terug
 movieplayer.help_button_8 Naar het einde van de film
 movieplayer.help_button_9 10 minuten vooruit
 movieplayer.help_button_backward Snel terugspoelen
+movieplayer.help_button_down Audiosporen en ondertiteling
 movieplayer.help_button_forward Snel vooruitspoelen
+movieplayer.help_button_left Terugspringen, met elke druk verder
 movieplayer.help_button_menu Hoofdmenu openen
 movieplayer.help_button_pause Pauze / verder
+movieplayer.help_button_right Vooruitspringen, met elke druk verder
 movieplayer.help_button_stop Stoppen
+movieplayer.help_button_up Informatie over het programma
 movieplayer.plugin Filmspeler-plug-in
 movieplayer.starting Weergave starten ...
 movieplayer.titles Titels
@@ -2707,6 +2711,7 @@ recording.failed Opname mislukt!
 recording.fill_text Het opnamemedium is voor %d%% vol. Toch opnemen?
 recording.is_running Dit kanaal wordt reeds opgenomen. Wilt u een nieuwe opname starten?
 recording.mark_ads Reclame herkennen aan het zenderlogo
+recording.scrambled Het kanaal werd niet gedecodeerd. Deze opname kan niet worden afgespeeld:
 recording.start Opname starten, een moment geduld...
 recording.startstop_msg Bericht wanneer opname start/stopt
 recording.stop Opname stoppen, een moment geduld...

@@ -2404,10 +2404,14 @@ movieplayer.help_button_7 10 min dozadu
 movieplayer.help_button_8 Skočiť na koniec filmu
 movieplayer.help_button_9 10 min dopredu
 movieplayer.help_button_backward Pretáčať dozadu
+movieplayer.help_button_down Zvukové stopy a titulky
 movieplayer.help_button_forward Pretáčať dopredu
+movieplayer.help_button_left Skok dozadu, každým stlačením ďalej
 movieplayer.help_button_menu Otvoriť hlavnú ponuku
 movieplayer.help_button_pause Prerušenie / Pokračovanie
+movieplayer.help_button_right Skok dopredu, každým stlačením ďalej
 movieplayer.help_button_stop Zastavenie
+movieplayer.help_button_up Informácie o relácii
 movieplayer.plugin Doplnky Prehrávača filmov
 movieplayer.starting Spúšťa sa prehrávanie...
 movieplayer.titles Tituly
@@ -2707,6 +2711,7 @@ recording.failed Nahrávanie zlyhalo!
 recording.fill_text Záznamové médium je zaplnené na %d%%. Napriek tomu začať záznam ?
 recording.is_running Tento kanál sa nahráva. Spustiť nové nahrávanie?
 recording.mark_ads Rozpoznať reklamu podľa loga stanice
+recording.scrambled Kanál nebol dekódovaný. Túto nahrávku nemožno prehrať:
 recording.start Spúšťanie nahrávania, čakajte prosím...!
 recording.startstop_msg Upozorniť o začatí / ukončení nahrávania
 recording.stop Zastavenie nahrávania, čakajte prosím...!
