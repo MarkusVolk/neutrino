@@ -279,6 +279,7 @@ class CMoviePlayerGui : public CMenuTarget
 	static bool live_held_webtv;
 	static int64_t live_hold_ms;
 	static int live_hold_buffer_ms;
+	static int live_behind_ms;	/* the holds that were played on from the buffer */
 	static bool webtv_starting;
 	static bool webtv_stopping;
 	static bool webtv_retry_pending;
@@ -405,7 +406,8 @@ class CMoviePlayerGui : public CMenuTarget
 	bool HoldLive();
 	bool ResumeLive();
 	static bool LiveHeld() { return live_held; }
-	static void ClearLiveHold() { live_held = false; }
+	static void ClearLiveHold() { live_held = false; live_behind_ms = 0; }
+	bool CatchUpLive();
 	int LiveHeldFor();
 	int LiveDelay();
 	int file_prozent;

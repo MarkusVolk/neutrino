@@ -144,6 +144,7 @@ pthread_t CMoviePlayerGui::bgThread;
 cPlayback *CMoviePlayerGui::playback = NULL;
 bool CMoviePlayerGui::webtv_started = false;
 bool CMoviePlayerGui::live_held = false;
+int CMoviePlayerGui::live_behind_ms = 0;
 bool CMoviePlayerGui::live_held_webtv = false;
 int64_t CMoviePlayerGui::live_hold_ms = 0;
 int CMoviePlayerGui::live_hold_buffer_ms = 0;
@@ -2798,8 +2799,37 @@ bool CMoviePlayerGui::ResumeLive()
 			ok = true;
 		} else if (!live_held_webtv && videoDecoder)
 			ok = videoDecoder->LivePause(false);
-		if (ok)
+		if (ok) {
+			live_behind_ms += LiveHeldFor();
 			live_held = false;
+		}
+	}
+	mutex.unlock();
+#endif
+	return ok;
+}
+
+/* Playing on from the buffer leaves the picture behind by the time it was
+ * held, until the next zap. This plays the newest picture again, of a
+ * held one too. */
+bool CMoviePlayerGui::CatchUpLive()
+{
+	bool ok = false;
+#if !HAVE_CST_HARDWARE
+	mutex.lock();
+	int behind = live_behind_ms + LiveHeldFor();
+	bool webtv = live_held ? live_held_webtv : webtv_started;
+	if (!behind)
+		;
+	else if (webtv && webtv_started && playback) {
+		ok = playback->SetPosition(behind, false);
+		if (ok && live_held)
+			playback->SetSpeed(1);
+	} else if (!webtv && videoDecoder)
+		ok = videoDecoder->LiveCatchUp();
+	if (ok) {
+		live_held = false;
+		live_behind_ms = 0;
 	}
 	mutex.unlock();
 #endif
@@ -2970,7 +3000,7 @@ void CMoviePlayerGui::stopPlayBack(bool keep_webtv_failure)
 
 	repeat_mode = REPEAT_OFF;
 	mutex.lock();
-	live_held = false;
+	ClearLiveHold();
 	uint64_t stopping_generation = webtv_request.generation;
 	webtv_generation++;
 	if (stopping_generation)

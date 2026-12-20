@@ -3683,7 +3683,7 @@ bool CNeutrinoApp::timeshiftJumpBack(void)
 #endif
 	CMoviePlayerGui &mp = CMoviePlayerGui::getInstance();
 	int jump = mp.timeshiftJump(true);
-	mp.setTimeshiftDelay((CMoviePlayerGui::LiveHeld() ? mp.LiveDelay() : 0) + jump);
+	mp.setTimeshiftDelay(std::max(mp.LiveDelay(), 0) + jump);
 	CRecordManager::getInstance()->StartTimeshift();
 	return true;
 }
@@ -3918,6 +3918,11 @@ void CNeutrinoApp::RealRun()
 			}
 #endif
 			else if ((msg == (neutrino_msg_t) g_settings.key_timeshift_back || msg == (neutrino_msg_t) g_settings.mpkey_rewind) && timeshiftJumpBack()) {
+			}
+			else if ((msg == (neutrino_msg_t) g_settings.mpkey_stop || msg == (neutrino_msg_t) g_settings.mpkey_forward) &&
+				 CMoviePlayerGui::getInstance().CatchUpLive()) {
+				/* as these keys leave the timeshift: back to the newest picture */
+				showInfo();
 			}
 			else if ((msg == (neutrino_msg_t) g_settings.key_timeshift || msg == CRCInput::RC_playpause || msg == CRCInput::RC_play) && CMoviePlayerGui::LiveHeld()) {
 				/* the held picture plays on, from the timeshift when the
