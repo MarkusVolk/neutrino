@@ -490,6 +490,18 @@ bool CMovieInfo::addNewBookmark(MI_MOVIE_INFO * movie_info, MI_BOOKMARK & new_bo
 }
 
 
+std::string CMovieInfo::coverFile(const std::string &movie)
+{
+	std::string base = movie;
+	size_t dot = base.rfind('.');
+	if (dot != std::string::npos && dot > base.rfind('/'))
+		base.erase(dot);
+	for (const char *ext : { ".jpg", ".png" })
+		if (access((base + ext).c_str(), R_OK) == 0)
+			return base + ext;
+	return "";
+}
+
 void CMovieInfo::clearMovieInfo(MI_MOVIE_INFO * movie_info)
 {
 	//TRACE("[mi]->clearMovieInfo \r\n");

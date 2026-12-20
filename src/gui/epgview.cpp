@@ -187,8 +187,19 @@ void CEpgData::addTextToArray(const std::string & text, int screening) // UTF-8
 	}
 }
 
-void CEpgData::processTextToArray(std::string text, int screening, bool has_cover) // UTF-8
+/* of the film database that is shown, else the one of the recording */
+std::string CEpgData::getCover()
 {
+	if (imdb_active && imdb->hasPoster())
+		return imdb->getPoster();
+	if (tmdb_active && tmdb->hasPoster())
+		return tmdb->getPoster();
+	return mp_cover;
+}
+
+void CEpgData::processTextToArray(std::string text, int screening) // UTF-8
+{
+	const bool has_cover = !getCover().empty();
 	std::string	aktLine = "";
 	std::string	aktWord = "";
 	int	aktWidth = 0;
@@ -242,10 +253,11 @@ void CEpgData::processTextToArray(std::string text, int screening, bool has_cove
 	addTextToArray( aktLine + aktWord, screening );
 }
 
-void CEpgData::showText(int startPos, int ypos, bool has_cover, bool fullClear)
+void CEpgData::showText(int startPos, int ypos, bool fullClear)
 {
 	Font* font = g_Font[SNeutrinoSettings::FONT_TYPE_EPG_INFO2];
-	std::string cover = "";
+	std::string cover = getCover();
+	const bool has_cover = !cover.empty();
 	int cover_max_width = ox/4; //25%
 	int cover_max_height = sb-(2*OFFSET_INNER_MID);
 	int cover_width = 0;
@@ -254,11 +266,6 @@ void CEpgData::showText(int startPos, int ypos, bool has_cover, bool fullClear)
 
 	if (has_cover)
 	{
-		if (imdb_active)
-			cover = imdb->getPoster();
-		else if (tmdb_active)
-			cover = tmdb->getPoster();
-
 		g_PicViewer->getSize(cover.c_str(), &cover_width, &cover_height);
 		if (cover_width && cover_height)
 		{
@@ -564,6 +571,7 @@ int CEpgData::show_mp(MI_MOVIE_INFO *mi, int mp_position, int mp_duration, bool 
 	epgData.info1 = mp_movie_info->epgInfo1;
 	epgData.info2 = mp_movie_info->epgInfo2;
 	movie_filename = mp_movie_info->file.Name;
+	mp_cover = CMovieInfo::coverFile(movie_filename);
 
 	epgData.itemDescriptions.clear();
 	epgData.items.clear();
@@ -730,8 +738,10 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 		GetEPGData(epg_id, id, &startzeit);
 
 	epgTextSwitch.clear();
-	if (!mp_info)
+	if (!mp_info) {
 		extMovieInfo.clear();
+		mp_cover.clear();
+	}
 	if (doLoop)
 	{
 		if (!bigFonts && g_settings.bigFonts) {
@@ -1038,7 +1048,7 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 				if (showPos+scrollCount<textCount)
 				{
 					showPos += scrollCount;
-					showText(showPos, sy + toph, (imdb_active && imdb->hasPoster()) || (tmdb_active && tmdb->hasPoster()), false);
+					showText(showPos, sy + toph, false);
 				}
 				break;
 			case CRCInput::RC_up:
@@ -1046,7 +1056,7 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 					showPos -= scrollCount;
 					if (showPos < 0)
 						showPos = 0;
-					showText(showPos, sy + toph, (imdb_active && imdb->hasPoster()) || (tmdb_active && tmdb->hasPoster()), false);
+					showText(showPos, sy + toph, false);
 				}
 				break;
 			case CRCInput::RC_page_up:
@@ -1245,9 +1255,9 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 							epgText_saved = epgText;
 							epgText.clear();
 							epgTextSwitch = imdb->getMovieText();
-							processTextToArray(imdb->getEPGText(), 0, imdb->hasPoster());
+							processTextToArray(imdb->getEPGText());
 							textCount = epgText.size();
-							showText(0, sy + toph, imdb->hasPoster());
+							showText(0, sy + toph);
 							showTimerEventBar(true, !mp_info && isCurrentEPG(channel_id), mp_info); //show buttons
 							timeoutEnd = CRCInput::calcTimeoutEnd(timeout);
 						}
@@ -1285,9 +1295,9 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 							epgText_saved = epgText;
 							epgText.clear();
 							epgTextSwitch = tmdb->getMovieText();
-							processTextToArray(tmdb->getEPGText(), 0, tmdb->hasPoster());
+							processTextToArray(tmdb->getEPGText());
 							textCount = epgText.size();
-							showText(showPos, sy + toph, tmdb->hasPoster());
+							showText(showPos, sy + toph);
 							showTimerEventBar(true, !mp_info && isCurrentEPG(channel_id), mp_info); //show buttons
 							timeoutEnd = CRCInput::calcTimeoutEnd(timeout);
 						}

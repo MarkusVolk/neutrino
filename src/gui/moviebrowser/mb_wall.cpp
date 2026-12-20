@@ -32,7 +32,6 @@
 #include <numeric>
 #include <stdio.h>
 #include <time.h>
-#include <unistd.h>
 
 extern const char *GetGenre(const unsigned char contentClassification);
 
@@ -196,14 +195,7 @@ void CMovieWall::build(const std::vector<MI_MOVIE_INFO *> &list)
 
 std::string CMovieWall::picture(size_t item) const
 {
-	std::string base = movies[item]->file.Name;
-	size_t dot = base.rfind('.');
-	if (dot != std::string::npos && dot > base.rfind('/'))
-		base.erase(dot);
-	for (const char *ext : { ".jpg", ".png" })
-		if (access((base + ext).c_str(), R_OK) == 0)
-			return base + ext;
-	return "";
+	return CMovieInfo::coverFile(movies[item]->file.Name);
 }
 
 void CMovieWall::paintBadge(const Tile &t, int x, int y) const

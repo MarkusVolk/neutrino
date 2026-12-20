@@ -95,8 +95,8 @@ class CEpgData
 		void GetEPGData(const t_channel_id channel_id, uint64_t id, time_t* startzeit, bool clear = true );
 		void GetPrevNextEPGData( uint64_t id, time_t* startzeit );
 		void addTextToArray( const std::string & text, int screening );
-		void processTextToArray(std::string text, int screening = 0, bool has_cover = false);
-		void showText(int startPos, int ypos, bool has_cover = false, bool fullClear = true);
+		void processTextToArray(std::string text, int screening = 0);
+		void showText(int startPos, int ypos, bool fullClear = true);
 		bool hasFollowScreenings(const t_channel_id channel_id, const std::string & title);
 		int FollowScreenings(const t_channel_id channel_id, const std::string & title);
 		void showTimerEventBar(bool show, bool adzap = false, bool mp_info = false);
@@ -106,6 +106,8 @@ class CEpgData
 
 		std::string epg_title;
 		std::string movie_filename;
+		std::string mp_cover;	/* the picture beside the recording */
+		std::string getCover();
 
 	public:
 
