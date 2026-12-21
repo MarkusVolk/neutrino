@@ -1727,14 +1727,14 @@ menu.hint_net_gateway Geben Sie die Gateway-Adresse des Routers ein
 menu.hint_net_hostname Ändern Sie den Hostnamen der Box
 menu.hint_net_httpd Webserver (nhttpd) konfigurieren
 menu.hint_net_httpd_auth Anmeldung für das Webinterface erzwingen
-menu.hint_net_httpd_devices Handys und Browser, die mit dieser Box gekoppelt wurden
+menu.hint_net_httpd_devices Geräte und Browser, die mit dieser Box gekoppelt wurden
 menu.hint_net_httpd_host Bind-Adresse oder Host\n(leer oder 0.0.0.0 für alle)
 menu.hint_net_httpd_https Das Webinterface zusätzlich über HTTPS anbieten, mit einem Zertifikat der Box
 menu.hint_net_httpd_https_port TCP-Port für HTTPS (443, oder 8443, wenn 443 nicht erlaubt ist)
 menu.hint_net_httpd_loglevel Log-Level des Webservers
-menu.hint_net_httpd_new_cert Ein neues Zertifikat erstellen; Handys, die dem alten vertraut haben, müssen dem neuen vertrauen
+menu.hint_net_httpd_new_cert Ein neues Zertifikat erstellen; Geräte, die dem alten vertraut haben, müssen dem neuen vertrauen
 menu.hint_net_httpd_noauth Clients ohne Login\n(kommagetrennte IPs/Hosts)
-menu.hint_net_httpd_pair Einen Code zum Scannen anzeigen; das Handy wird danach zur Fernbedienung
+menu.hint_net_httpd_pair Einen Code zum Scannen anzeigen; das Gerät wird danach zur Fernbedienung
 menu.hint_net_httpd_pass Passwort für die HTTP-Authentifizierung
 menu.hint_net_httpd_port TCP-Port für das Webinterface (1-65535)
 menu.hint_net_httpd_user Benutzername für die HTTP-Authentifizierung
@@ -2453,16 +2453,16 @@ networkmenu.httpd_https HTTPS
 networkmenu.httpd_https_port HTTPS-Port
 networkmenu.httpd_loglevel Log-Level
 networkmenu.httpd_new_cert Neues Zertifikat
-networkmenu.httpd_new_cert_ask Handys, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen; es gilt nach einem Neustart von Neutrino. Neues Zertifikat erstellen?
+networkmenu.httpd_new_cert_ask Geräte, die dem jetzigen Zertifikat vertrauen, müssen dem neuen vertrauen; es gilt nach einem Neustart von Neutrino. Neues Zertifikat erstellen?
 networkmenu.httpd_noauth Ausnahmen (kein Login)
-networkmenu.httpd_pair Handy koppeln
+networkmenu.httpd_pair Gerät koppeln
 networkmenu.httpd_pair_ask Ein Gerät möchte mit dieser Box gekoppelt werden:
-networkmenu.httpd_pair_ask_code Erlauben, wenn das Handy diesen Code zeigt:
-networkmenu.httpd_pair_done Das Handy ist gekoppelt.
+networkmenu.httpd_pair_ask_code Erlauben, wenn das Gerät diesen Code zeigt:
+networkmenu.httpd_pair_done Das Gerät ist gekoppelt.
 networkmenu.httpd_pair_fingerprint Zertifikat der Box
-networkmenu.httpd_pair_hint Lädt die Seite nicht: dem Browser in den App-Berechtigungen des Handys "Geräte in der Nähe" erlauben (Android 17). Der Browser warnt einmal vor dem Zertifikat; fortfahren, oder das Zertifikat der Box aus dem Webinterface installieren.
+networkmenu.httpd_pair_hint Lädt die Seite nicht: dem Browser in den App-Berechtigungen des Geräts "Geräte in der Nähe" erlauben (Android 17). Der Browser warnt einmal vor dem Zertifikat; fortfahren, oder das Zertifikat der Box aus dem Webinterface installieren.
 networkmenu.httpd_pair_no_https HTTPS läuft nicht. Einschalten, speichern und Neutrino neu starten.
-networkmenu.httpd_pair_scan Den Code mit dem Handy scannen und den Link im Browser (Chrome) öffnen, nicht in der Vorschau des Scanners. Oder diese Adresse dort öffnen:
+networkmenu.httpd_pair_scan Den Code mit dem Handy oder Tablet scannen und den Link im Browser (Chrome) öffnen, nicht in der Vorschau des Scanners. Oder diese Adresse dort öffnen:
 networkmenu.httpd_pass Passwort
 networkmenu.httpd_port Port
 networkmenu.httpd_port_invalid Ungültiger Port. 1-65535 verwenden.
@@ -3264,7 +3264,7 @@ web.browser.access_device Zugriff: {level} als gekoppeltes Gerät „{device}“
 web.browser.access_home Zugriff: {level} aus dem Heimnetz
 web.browser.access_user Zugriff: {level} als {user}
 web.browser.ca Zertifikat der Box
-web.browser.ca_hint Auf einem Handy installieren, damit es der Box ohne Warnung vertraut
+web.browser.ca_hint Auf dem Handy, Tablet oder PC installieren, damit es der Box ohne Warnung vertraut
 web.browser.title Dieser Browser
 web.browser.unpair Entkoppeln
 web.browser.unpair_ask Diesen Browser entkoppeln? Als Fernbedienung muss er danach neu gekoppelt werden.
@@ -3278,7 +3278,7 @@ web.continue Weiter
 web.copy Kopieren
 web.delete Löschen
 web.devices.last_used zuletzt benutzt {day} {time}
-web.devices.none Kein Gerät gekoppelt. Ein Handy wird mit dem Code am Fernseher gekoppelt: Netzwerk > Webserver (nhttpd) > Handy koppeln.
+web.devices.none Kein Gerät gekoppelt. Neutrino zeigt den Code zum Koppeln unter Netzwerk > Webserver (nhttpd) > Gerät koppeln.
 web.devices.remove_ask „{name}“ entfernen?
 web.devices.title Gekoppelte Geräte
 web.done Erledigt
@@ -3286,7 +3286,7 @@ web.edit Bearbeiten
 web.epg.next_day Nächster Tag
 web.epg.prev_day Vorheriger Tag
 web.error.authentication_off Anmelden mit Passwort ist auf dieser Box aus; das Heimnetz hat Zugriff ohne.
-web.error.bad_code Der Code ist falsch oder nicht mehr gültig. Am Fernseher einen neuen anzeigen.
+web.error.bad_code Der Code ist falsch oder nicht mehr gültig. In Neutrino einen neuen anzeigen.
 web.error.box_in_standby Die Box ist im Standby.
 web.error.busy Die Box hat das Umschalten nicht angenommen.
 web.error.in_use Dort ist schon etwas eingehängt.
@@ -3318,8 +3318,8 @@ web.error.not_stored Die Box konnte das Gerät nicht speichern.
 web.error.playback_running Eine Datei oder ein Plugin spielt gerade.
 web.error.recording_running Eine Aufnahme läuft, und für diesen Kanal ist kein Tuner frei.
 web.error.recording_without_duration Eine Aufnahme braucht ein Ende nach dem Beginn.
-web.error.refused Der Fernseher hat es nicht erlaubt.
-web.error.screen_for_the_viewer Am Fernseher ist eine Frage an den Zuschauer offen.
+web.error.refused Neutrino hat es nicht erlaubt.
+web.error.screen_for_the_viewer In Neutrino ist eine Frage offen, die nur dort beantwortet werden kann.
 web.error.screen_not_captured Es wird schon ein Bildschirmfoto gemacht.
 web.error.series_rule_exists Für diese Sendung gibt es schon einen Serien-Timer.
 web.error.series_rule_not_created Der Serien-Timer konnte nicht angelegt werden.
@@ -3450,20 +3450,20 @@ web.nav.recordings Aufnahmen
 web.nav.remote Fernbedienung
 web.nav.timers Timer
 web.ok OK
-web.pair.allow Diesen Browser am Fernseher erlauben. Der Fernseher zeigt den Code {code}.
-web.pair.ask Den Fernseher fragen
-web.pair.how Am Fernseher zeigt Netzwerk > Webserver (nhttpd) > Handy koppeln einen Code zum Scannen. Oder von hier aus den Fernseher fragen:
+web.pair.allow Neutrino zeigt den Code {code}. Diesen Browser dort mit „Ja“ erlauben.
+web.pair.ask Bei Neutrino anfragen
+web.pair.how Neutrino zeigt unter Netzwerk > Webserver (nhttpd) > Gerät koppeln einen Code zum Scannen. Oder von hier aus bei Neutrino anfragen:
 web.pair.https Koppeln geht über HTTPS. Der Browser warnt einmal wegen des Zertifikats der Box; {link}, um das zu vermeiden.
 web.pair.install_ca es installieren
-web.pair.refused Der Fernseher hat es nicht erlaubt.
-web.pair.title Mit dem Fernseher koppeln
-web.phone.allow Dieses Handy am Fernseher erlauben. Der Fernseher zeigt den Code {code}.
+web.pair.refused Neutrino hat es nicht erlaubt.
+web.pair.title Mit Neutrino koppeln
+web.phone.allow Neutrino zeigt den Code {code}. Dieses Gerät dort mit „Ja“ erlauben.
 web.phone.ask_again Erneut fragen
 web.phone.box_silent Die Box antwortet nicht.
 web.phone.go_https Zu HTTPS
-web.phone.no_access Dieses Handy hat keinen Zugriff auf die Box.
-web.phone.no_access_https Dieses Handy hat keinen Zugriff auf die Box. Über HTTPS koppeln.
-web.phone.no_access_pair Dieses Handy hat keinen Zugriff auf die Box. Den Code am Fernseher zeigen (Netzwerk > Webserver (nhttpd) > Handy koppeln) und scannen, oder hier den Fernseher fragen.
+web.phone.no_access Dieses Gerät hat keinen Zugriff auf die Box.
+web.phone.no_access_https Dieses Gerät hat keinen Zugriff auf die Box. Über HTTPS koppeln.
+web.phone.no_access_pair Dieses Gerät hat keinen Zugriff auf die Box. In Neutrino den Code anzeigen (Netzwerk > Webserver (nhttpd) > Gerät koppeln) und scannen, oder hier bei Neutrino anfragen.
 web.phone.no_answer Keine Antwort von der Box
 web.phone.not_paired Nicht gekoppelt: {why}
 web.phone.paired Gekoppelt
@@ -3497,10 +3497,10 @@ web.recordings.wall Wand
 web.reload Neu laden
 web.remote.full_interface Ganze Oberfläche
 web.remote.full_screen Vollbild
-web.remote.keyboard Tastatur: Pfeile, Enter = OK, Esc = Exit, 0-9, + / - Lautstärke, r g y b Farbtasten. {link} füllt einen Handybildschirm.
+web.remote.keyboard Tastatur: Pfeile, Enter = OK, Esc = Exit, 0-9, + / - Lautstärke, r g y b Farbtasten. {link} füllt den ganzen Bildschirm.
 web.remote.no_menu Kein Menü auf dem Bildschirm
 web.remote.only Nur Fernbedienung
-web.remote.only_phone Nur Fernbedienung (Handy)
+web.remote.only_phone Nur Fernbedienung
 web.remote.osd_hint Das OSD der Box erscheint hier nach einer Taste
 web.remote.page_title Fernbedienung - Neutrino
 web.remote.title Fernbedienung

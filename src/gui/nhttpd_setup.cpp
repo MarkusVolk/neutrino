@@ -379,7 +379,7 @@ int CNhttpdPair::exec(CMenuTarget* parent, const std::string &)
 	neutrino_msg_data_t data;
 	/* the code on the screen is for the viewer's phone alone */
 	CRemoteUi::ViewerOnly viewer;
-	CRemoteView remote_view("Pair a phone", nullptr);
+	CRemoteView remote_view("Pair a device", nullptr);
 	for (;;) {
 		/* a short wait, so that a phone that used the code ends it soon */
 		uint64_t step = std::min<uint64_t>(end, CRCInput::calcTimeoutEnd_MS(500));

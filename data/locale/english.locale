@@ -1727,14 +1727,14 @@ menu.hint_net_gateway Enter gateway/router IP address
 menu.hint_net_hostname Change your box hostname
 menu.hint_net_httpd Configure the web server (nhttpd)
 menu.hint_net_httpd_auth Require login for the web interface
-menu.hint_net_httpd_devices Phones and browsers that were paired with this box
+menu.hint_net_httpd_devices Devices and browsers that were paired with this box
 menu.hint_net_httpd_host Bind address or host\n(leave empty or 0.0.0.0 for all)
 menu.hint_net_httpd_https Offer the web interface over HTTPS as well, with a certificate of the box
 menu.hint_net_httpd_https_port TCP port for HTTPS (443, or 8443 when 443 is not allowed)
 menu.hint_net_httpd_loglevel Set the web server log verbosity
-menu.hint_net_httpd_new_cert Make a new certificate; phones that trusted the old one have to trust the new one
+menu.hint_net_httpd_new_cert Make a new certificate; devices that trusted the old one have to trust the new one
 menu.hint_net_httpd_noauth Clients that may access without login\n(comma-separated IPs/hosts)
-menu.hint_net_httpd_pair Show a code for a phone to scan; the phone then works as a remote control
+menu.hint_net_httpd_pair Show a code to scan; the device then works as a remote control
 menu.hint_net_httpd_pass Password for HTTP authentication
 menu.hint_net_httpd_port TCP port for the web interface (1-65535)
 menu.hint_net_httpd_user Username for HTTP authentication
@@ -2453,16 +2453,16 @@ networkmenu.httpd_https HTTPS
 networkmenu.httpd_https_port HTTPS port
 networkmenu.httpd_loglevel Log level
 networkmenu.httpd_new_cert New certificate
-networkmenu.httpd_new_cert_ask Phones that trust the current certificate have to trust the new one, which takes effect when Neutrino restarts. Make a new certificate?
+networkmenu.httpd_new_cert_ask Devices that trust the current certificate have to trust the new one, which takes effect when Neutrino restarts. Make a new certificate?
 networkmenu.httpd_noauth No-auth clients
-networkmenu.httpd_pair Pair a phone
+networkmenu.httpd_pair Pair a device
 networkmenu.httpd_pair_ask A device asks to be paired with this box:
-networkmenu.httpd_pair_ask_code Allow it, if the phone shows this code:
-networkmenu.httpd_pair_done The phone is paired.
+networkmenu.httpd_pair_ask_code Allow it, if the device shows this code:
+networkmenu.httpd_pair_done The device is paired.
 networkmenu.httpd_pair_fingerprint Certificate of the box
-networkmenu.httpd_pair_hint If the page does not load: allow the browser "Nearby devices" in the app permissions of the phone (Android 17). The browser warns once about the certificate; continue, or install the certificate of the box from the web interface.
+networkmenu.httpd_pair_hint If the page does not load: allow the browser "Nearby devices" in the app permissions of the device (Android 17). The browser warns once about the certificate; continue, or install the certificate of the box from the web interface.
 networkmenu.httpd_pair_no_https HTTPS is not running. Switch it on, save, and restart Neutrino.
-networkmenu.httpd_pair_scan Scan the code with the phone and open the link in the browser (Chrome), not in the preview of the scanner. Or open this address there:
+networkmenu.httpd_pair_scan Scan the code with a phone or tablet and open the link in the browser (Chrome), not in the preview of the scanner. Or open this address there:
 networkmenu.httpd_pass Password
 networkmenu.httpd_port Port
 networkmenu.httpd_port_invalid Invalid port. Use 1-65535.
@@ -3264,7 +3264,7 @@ web.browser.access_device Access: {level} as paired device "{device}"
 web.browser.access_home Access: {level} from the home network
 web.browser.access_user Access: {level} as {user}
 web.browser.ca Certificate of the box
-web.browser.ca_hint Install it on a phone to trust the box without a warning
+web.browser.ca_hint Install it on the phone, tablet or PC to trust the box without a warning
 web.browser.title This browser
 web.browser.unpair Unpair
 web.browser.unpair_ask Unpair this browser? It needs to be paired again to work as a remote control.
@@ -3278,7 +3278,7 @@ web.continue Continue
 web.copy Copy
 web.delete Delete
 web.devices.last_used last used {day} {time}
-web.devices.none No device is paired. Pair a phone with the code on the TV: Network > Web server (nhttpd) > Pair a phone.
+web.devices.none No device is paired. Neutrino shows the code for pairing under Network > Web server (nhttpd) > Pair a device.
 web.devices.remove_ask Remove "{name}"?
 web.devices.title Paired devices
 web.done Done
@@ -3286,7 +3286,7 @@ web.edit Edit
 web.epg.next_day Next day
 web.epg.prev_day Previous day
 web.error.authentication_off Signing in with a password is off on this box; the home network has access without one.
-web.error.bad_code The code is wrong or no longer valid. Show a new one on the TV.
+web.error.bad_code The code is wrong or no longer valid. Show a new one in Neutrino.
 web.error.box_in_standby The box is in standby.
 web.error.busy The box did not take the channel change.
 web.error.in_use Something is already mounted there.
@@ -3318,8 +3318,8 @@ web.error.not_stored The box could not keep the device.
 web.error.playback_running A file or a plugin is playing.
 web.error.recording_running A recording is running and no tuner is free for this channel.
 web.error.recording_without_duration A recording needs an end after its start.
-web.error.refused The TV did not allow it.
-web.error.screen_for_the_viewer A question for the viewer at the TV is open.
+web.error.refused Neutrino did not allow it.
+web.error.screen_for_the_viewer A question is open in Neutrino that can only be answered there.
 web.error.screen_not_captured A screenshot is already being taken.
 web.error.series_rule_exists This programme has a series timer already.
 web.error.series_rule_not_created The series timer could not be made.
@@ -3450,20 +3450,20 @@ web.nav.recordings Recordings
 web.nav.remote Remote
 web.nav.timers Timers
 web.ok OK
-web.pair.allow Allow this browser on the TV. The TV shows the code {code}.
-web.pair.ask Ask the TV
-web.pair.how On the TV: Network > Web server (nhttpd) > Pair a phone shows a code to scan. Or ask the TV from here:
+web.pair.allow Neutrino shows the code {code}. Allow this browser there with "Yes".
+web.pair.ask Ask Neutrino
+web.pair.how Neutrino shows a code to scan under Network > Web server (nhttpd) > Pair a device. Or ask Neutrino from here:
 web.pair.https Pairing works over HTTPS. The browser warns once about the certificate of the box; {link} to avoid that.
 web.pair.install_ca install it
-web.pair.refused The TV did not allow it.
-web.pair.title Pair with the TV
-web.phone.allow Allow this phone on the TV. The TV shows the code {code}.
+web.pair.refused Neutrino did not allow it.
+web.pair.title Pair with Neutrino
+web.phone.allow Neutrino shows the code {code}. Allow this device there with "Yes".
 web.phone.ask_again Ask again
 web.phone.box_silent The box does not answer.
 web.phone.go_https Go to HTTPS
-web.phone.no_access This phone has no access to the box.
-web.phone.no_access_https This phone has no access to the box. Pair it over HTTPS.
-web.phone.no_access_pair This phone has no access to the box. Show the code on the TV (Network > Web server (nhttpd) > Pair a phone) and scan it, or ask the TV here.
+web.phone.no_access This device has no access to the box.
+web.phone.no_access_https This device has no access to the box. Pair it over HTTPS.
+web.phone.no_access_pair This device has no access to the box. Show the code in Neutrino (Network > Web server (nhttpd) > Pair a device) and scan it, or ask Neutrino here.
 web.phone.no_answer No answer from the box
 web.phone.not_paired Not paired: {why}
 web.phone.paired Paired
@@ -3497,10 +3497,10 @@ web.recordings.wall Wall
 web.reload Reload
 web.remote.full_interface Full interface
 web.remote.full_screen Full screen
-web.remote.keyboard Keyboard: arrows, Enter = OK, Esc = Exit, 0-9, + / - volume, r g y b colour keys. {link} fills a phone screen.
+web.remote.keyboard Keyboard: arrows, Enter = OK, Esc = Exit, 0-9, + / - volume, r g y b colour keys. {link} fills the whole screen.
 web.remote.no_menu No menu on the screen
 web.remote.only Remote only
-web.remote.only_phone Remote only (phone)
+web.remote.only_phone Remote only
 web.remote.osd_hint The OSD of the box shows here after a key
 web.remote.page_title Remote - Neutrino
 web.remote.title Remote control

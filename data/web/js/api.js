@@ -160,7 +160,7 @@ export function deviceName() {
 		return android[1].trim().slice(0, 64);
 	if (/iPhone/.test(ua)) return "iPhone";
 	if (/iPad/.test(ua)) return "iPad";
-	if (/Android/.test(ua)) return "Android phone";
+	if (/Android/.test(ua)) return "Android device";
 	const browser = /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
 	const os = /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
 	return os ? `${browser} on ${os}` : browser;

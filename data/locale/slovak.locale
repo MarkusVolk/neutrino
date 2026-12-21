@@ -1727,14 +1727,14 @@ menu.hint_net_gateway Vloženie IP adresy brány smerovača
 menu.hint_net_hostname Zmena hosťovacieho názvu prijímača
 menu.hint_net_httpd Nastavenia webového servera (nhttpd)
 menu.hint_net_httpd_auth Vyžadovať prihlásenie pre webové rozhranie
-menu.hint_net_httpd_devices Telefóny a prehliadače, ktoré boli spárované s týmto prijímačom
+menu.hint_net_httpd_devices Zariadenia a prehliadače, ktoré boli spárované s týmto prijímačom
 menu.hint_net_httpd_host Adresa/host pre viazanie\n(prázdne alebo 0.0.0.0 pre všetky)
 menu.hint_net_httpd_https Ponúkať webové rozhranie aj cez HTTPS, s certifikátom prijímača
 menu.hint_net_httpd_https_port TCP port pre HTTPS (443, alebo 8443, ak 443 nie je povolený)
 menu.hint_net_httpd_loglevel Úroveň logu webservera
-menu.hint_net_httpd_new_cert Vytvoriť nový certifikát; telefóny, ktoré dôverovali starému, musia dôverovať novému
+menu.hint_net_httpd_new_cert Vytvoriť nový certifikát; zariadenia, ktoré dôverovali starému, musia dôverovať novému
 menu.hint_net_httpd_noauth Klienti bez prihlásenia\n(IP/host oddelené čiarkou)
-menu.hint_net_httpd_pair Zobraziť kód na naskenovanie telefónom; telefón potom funguje ako diaľkový ovládač
+menu.hint_net_httpd_pair Zobraziť kód na naskenovanie; zariadenie potom funguje ako diaľkový ovládač
 menu.hint_net_httpd_pass Heslo pre HTTP autentifikáciu
 menu.hint_net_httpd_port TCP port webového rozhrania (1-65535)
 menu.hint_net_httpd_user Používateľ pre HTTP autentifikáciu
@@ -2453,16 +2453,16 @@ networkmenu.httpd_https HTTPS
 networkmenu.httpd_https_port Port HTTPS
 networkmenu.httpd_loglevel Úroveň logu
 networkmenu.httpd_new_cert Nový certifikát
-networkmenu.httpd_new_cert_ask Telefóny, ktoré dôverujú súčasnému certifikátu, musia dôverovať novému; platí po reštarte Neutrina. Vytvoriť nový certifikát?
+networkmenu.httpd_new_cert_ask Zariadenia, ktoré dôverujú súčasnému certifikátu, musia dôverovať novému; platí po reštarte Neutrina. Vytvoriť nový certifikát?
 networkmenu.httpd_noauth Klienti bez overenia
-networkmenu.httpd_pair Spárovať telefón
+networkmenu.httpd_pair Spárovať zariadenie
 networkmenu.httpd_pair_ask Zariadenie žiada o spárovanie s týmto prijímačom:
-networkmenu.httpd_pair_ask_code Povoliť, ak telefón zobrazuje tento kód:
-networkmenu.httpd_pair_done Telefón je spárovaný.
+networkmenu.httpd_pair_ask_code Povoliť, ak zariadenie zobrazuje tento kód:
+networkmenu.httpd_pair_done Zariadenie je spárované.
 networkmenu.httpd_pair_fingerprint Certifikát prijímača
-networkmenu.httpd_pair_hint Ak sa stránka nenačíta: povoľte prehliadaču v oprávneniach aplikácií telefónu "Zariadenia v okolí" (Android 17). Prehliadač raz upozorní na certifikát; pokračujte, alebo nainštalujte certifikát prijímača z webového rozhrania.
+networkmenu.httpd_pair_hint Ak sa stránka nenačíta: povoľte prehliadaču v oprávneniach aplikácií zariadenia "Zariadenia v okolí" (Android 17). Prehliadač raz upozorní na certifikát; pokračujte, alebo nainštalujte certifikát prijímača z webového rozhrania.
 networkmenu.httpd_pair_no_https HTTPS nebeží. Zapnite ho, uložte a reštartujte Neutrino.
-networkmenu.httpd_pair_scan Naskenujte kód telefónom a otvorte odkaz v prehliadači (Chrome), nie v náhľade skenera. Alebo tam otvorte túto adresu:
+networkmenu.httpd_pair_scan Naskenujte kód telefónom alebo tabletom a otvorte odkaz v prehliadači (Chrome), nie v náhľade skenera. Alebo tam otvorte túto adresu:
 networkmenu.httpd_pass Heslo
 networkmenu.httpd_port Port
 networkmenu.httpd_port_invalid Neplatný port. Použite 1-65535.
@@ -3264,7 +3264,7 @@ web.browser.access_device Prístup: {level} ako spárované zariadenie „{devic
 web.browser.access_home Prístup: {level} z domácej siete
 web.browser.access_user Prístup: {level} ako {user}
 web.browser.ca Certifikát boxu
-web.browser.ca_hint Nainštalujte ho do telefónu, aby boxu dôveroval bez varovania
+web.browser.ca_hint Nainštalujte ho do telefónu, tabletu alebo počítača, aby boxu dôveroval bez varovania
 web.browser.title Tento prehliadač
 web.browser.unpair Zrušiť spárovanie
 web.browser.unpair_ask Zrušiť spárovanie tohto prehliadača? Ako diaľkový ovládač ho potom treba znova spárovať.
@@ -3278,7 +3278,7 @@ web.continue Pokračovať
 web.copy Kopírovať
 web.delete Vymazať
 web.devices.last_used naposledy použité {day} {time}
-web.devices.none Nie je spárované žiadne zariadenie. Telefón spárujte kódom na TV: Sieť > Webový server (nhttpd) > Spárovať telefón.
+web.devices.none Nie je spárované žiadne zariadenie. Neutrino zobrazí kód na spárovanie v ponuke Sieť > Webový server (nhttpd) > Spárovať zariadenie.
 web.devices.remove_ask Odstrániť „{name}“?
 web.devices.title Spárované zariadenia
 web.done Hotovo
@@ -3286,7 +3286,7 @@ web.edit Upraviť
 web.epg.next_day Nasledujúci deň
 web.epg.prev_day Predchádzajúci deň
 web.error.authentication_off Prihlásenie heslom je na tomto boxe vypnuté; domáca sieť má prístup bez neho.
-web.error.bad_code Kód je nesprávny alebo už neplatí. Zobrazte nový na TV.
+web.error.bad_code Kód je nesprávny alebo už neplatí. Zobrazte nový v Neutrine.
 web.error.box_in_standby Box je v pohotovostnom režime.
 web.error.busy Box neprijal prepnutie kanála.
 web.error.in_use Tam je už niečo pripojené.
@@ -3318,8 +3318,8 @@ web.error.not_stored Box nedokázal zariadenie uložiť.
 web.error.playback_running Práve sa prehráva súbor alebo doplnok.
 web.error.recording_running Beží nahrávanie a pre tento kanál nie je voľný tuner.
 web.error.recording_without_duration Nahrávanie potrebuje koniec po začiatku.
-web.error.refused TV to nepovolila.
-web.error.screen_for_the_viewer Na TV je otvorená otázka pre diváka.
+web.error.refused Neutrino to nepovolilo.
+web.error.screen_for_the_viewer V Neutrine je otvorená otázka, na ktorú sa dá odpovedať iba tam.
 web.error.screen_not_captured Snímka obrazovky sa už vytvára.
 web.error.series_rule_exists Táto relácia už má časovač seriálu.
 web.error.series_rule_not_created Časovač seriálu sa nepodarilo vytvoriť.
@@ -3450,20 +3450,20 @@ web.nav.recordings Nahrávky
 web.nav.remote Ovládač
 web.nav.timers Časovače
 web.ok OK
-web.pair.allow Povoľte tento prehliadač na TV. TV zobrazuje kód {code}.
-web.pair.ask Opýtať sa TV
-web.pair.how Na TV zobrazí Sieť > Webový server (nhttpd) > Spárovať telefón kód na naskenovanie. Alebo sa opýtajte TV odtiaľto:
+web.pair.allow Neutrino zobrazuje kód {code}. Povoľte tam tento prehliadač voľbou „Áno“.
+web.pair.ask Opýtať sa Neutrina
+web.pair.how Neutrino zobrazí kód na naskenovanie v ponuke Sieť > Webový server (nhttpd) > Spárovať zariadenie. Alebo sa opýtajte Neutrina odtiaľto:
 web.pair.https Párovanie funguje cez HTTPS. Prehliadač raz upozorní na certifikát boxu; {link}, aby sa to nestávalo.
 web.pair.install_ca nainštalujte ho
-web.pair.refused TV to nepovolila.
-web.pair.title Spárovať s TV
-web.phone.allow Povoľte tento telefón na TV. TV zobrazuje kód {code}.
+web.pair.refused Neutrino to nepovolilo.
+web.pair.title Spárovať s Neutrinom
+web.phone.allow Neutrino zobrazuje kód {code}. Povoľte tam toto zariadenie voľbou „Áno“.
 web.phone.ask_again Opýtať sa znova
 web.phone.box_silent Box neodpovedá.
 web.phone.go_https Na HTTPS
-web.phone.no_access Tento telefón nemá prístup k boxu.
-web.phone.no_access_https Tento telefón nemá prístup k boxu. Spárujte ho cez HTTPS.
-web.phone.no_access_pair Tento telefón nemá prístup k boxu. Zobrazte kód na TV (Sieť > Webový server (nhttpd) > Spárovať telefón) a naskenujte ho, alebo sa opýtajte TV tu.
+web.phone.no_access Toto zariadenie nemá prístup k boxu.
+web.phone.no_access_https Toto zariadenie nemá prístup k boxu. Spárujte ho cez HTTPS.
+web.phone.no_access_pair Toto zariadenie nemá prístup k boxu. Zobrazte kód v Neutrine (Sieť > Webový server (nhttpd) > Spárovať zariadenie) a naskenujte ho, alebo sa opýtajte Neutrina tu.
 web.phone.no_answer Žiadna odpoveď od boxu
 web.phone.not_paired Nespárované: {why}
 web.phone.paired Spárované
@@ -3497,10 +3497,10 @@ web.recordings.wall Stena
 web.reload Obnoviť
 web.remote.full_interface Celé rozhranie
 web.remote.full_screen Celá obrazovka
-web.remote.keyboard Klávesnica: šípky, Enter = OK, Esc = Exit, 0-9, + / - hlasitosť, r g y b farebné tlačidlá. {link} vyplní obrazovku telefónu.
+web.remote.keyboard Klávesnica: šípky, Enter = OK, Esc = Exit, 0-9, + / - hlasitosť, r g y b farebné tlačidlá. {link} vyplní celú obrazovku.
 web.remote.no_menu Na obrazovke nie je žiadne menu
 web.remote.only Iba ovládač
-web.remote.only_phone Iba ovládač (telefón)
+web.remote.only_phone Iba ovládač
 web.remote.osd_hint OSD boxu sa tu zobrazí po stlačení tlačidla
 web.remote.page_title Ovládač - Neutrino
 web.remote.title Diaľkový ovládač

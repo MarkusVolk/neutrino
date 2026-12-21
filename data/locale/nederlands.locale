@@ -1727,14 +1727,14 @@ menu.hint_net_gateway Gateway/router IP adres invoeren
 menu.hint_net_hostname Wijzig de hostnaam van uw ontvanger
 menu.hint_net_httpd Webserver (nhttpd) instellen
 menu.hint_net_httpd_auth Aanmelden verplicht voor het webinterface
-menu.hint_net_httpd_devices Telefoons en browsers die met deze ontvanger zijn gekoppeld
+menu.hint_net_httpd_devices Apparaten en browsers die met deze ontvanger zijn gekoppeld
 menu.hint_net_httpd_host Bind-adres of host\n(leeg of 0.0.0.0 voor alles)
 menu.hint_net_httpd_https Het webinterface ook via HTTPS aanbieden, met een certificaat van de ontvanger
 menu.hint_net_httpd_https_port TCP-poort voor HTTPS (443, of 8443 als 443 niet is toegestaan)
 menu.hint_net_httpd_loglevel Logniveau van de webserver
-menu.hint_net_httpd_new_cert Een nieuw certificaat maken; telefoons die het oude vertrouwden, moeten het nieuwe vertrouwen
+menu.hint_net_httpd_new_cert Een nieuw certificaat maken; apparaten die het oude vertrouwden, moeten het nieuwe vertrouwen
 menu.hint_net_httpd_noauth Clients zonder login\n(komma-gescheiden IPs/hosts)
-menu.hint_net_httpd_pair Een code tonen om met een telefoon te scannen; de telefoon werkt daarna als afstandsbediening
+menu.hint_net_httpd_pair Een code tonen om te scannen; het apparaat werkt daarna als afstandsbediening
 menu.hint_net_httpd_pass Wachtwoord voor HTTP-authenticatie
 menu.hint_net_httpd_port TCP-poort voor het webinterface (1-65535)
 menu.hint_net_httpd_user Gebruikersnaam voor HTTP-authenticatie
@@ -2453,16 +2453,16 @@ networkmenu.httpd_https HTTPS
 networkmenu.httpd_https_port HTTPS-poort
 networkmenu.httpd_loglevel Logniveau
 networkmenu.httpd_new_cert Nieuw certificaat
-networkmenu.httpd_new_cert_ask Telefoons die het huidige certificaat vertrouwen, moeten het nieuwe vertrouwen; het geldt na een herstart van Neutrino. Nieuw certificaat maken?
+networkmenu.httpd_new_cert_ask Apparaten die het huidige certificaat vertrouwen, moeten het nieuwe vertrouwen; het geldt na een herstart van Neutrino. Nieuw certificaat maken?
 networkmenu.httpd_noauth Geen-auth clients
-networkmenu.httpd_pair Telefoon koppelen
+networkmenu.httpd_pair Apparaat koppelen
 networkmenu.httpd_pair_ask Een apparaat wil met deze ontvanger worden gekoppeld:
-networkmenu.httpd_pair_ask_code Toestaan als de telefoon deze code toont:
-networkmenu.httpd_pair_done De telefoon is gekoppeld.
+networkmenu.httpd_pair_ask_code Toestaan als het apparaat deze code toont:
+networkmenu.httpd_pair_done Het apparaat is gekoppeld.
 networkmenu.httpd_pair_fingerprint Certificaat van de ontvanger
-networkmenu.httpd_pair_hint Laadt de pagina niet: geef de browser in de app-machtigingen van de telefoon toestemming voor "Apparaten in de buurt" (Android 17). De browser waarschuwt één keer voor het certificaat; ga door, of installeer het certificaat van de ontvanger vanuit het webinterface.
+networkmenu.httpd_pair_hint Laadt de pagina niet: geef de browser in de app-machtigingen van het apparaat toestemming voor "Apparaten in de buurt" (Android 17). De browser waarschuwt één keer voor het certificaat; ga door, of installeer het certificaat van de ontvanger vanuit het webinterface.
 networkmenu.httpd_pair_no_https HTTPS is niet actief. Schakel het in, sla op en herstart Neutrino.
-networkmenu.httpd_pair_scan Scan de code met de telefoon en open de link in de browser (Chrome), niet in de voorvertoning van de scanner. Of open daar dit adres:
+networkmenu.httpd_pair_scan Scan de code met een telefoon of tablet en open de link in de browser (Chrome), niet in de voorvertoning van de scanner. Of open daar dit adres:
 networkmenu.httpd_pass Wachtwoord
 networkmenu.httpd_port Poort
 networkmenu.httpd_port_invalid Ongeldige poort. Gebruik 1-65535.
@@ -3264,7 +3264,7 @@ web.browser.access_device Toegang: {level} als gekoppeld apparaat "{device}"
 web.browser.access_home Toegang: {level} vanuit het thuisnetwerk
 web.browser.access_user Toegang: {level} als {user}
 web.browser.ca Certificaat van de box
-web.browser.ca_hint Installeer het op een telefoon om de box zonder waarschuwing te vertrouwen
+web.browser.ca_hint Installeer het op de telefoon, tablet of pc om de box zonder waarschuwing te vertrouwen
 web.browser.title Deze browser
 web.browser.unpair Ontkoppelen
 web.browser.unpair_ask Deze browser ontkoppelen? Als afstandsbediening moet hij daarna opnieuw gekoppeld worden.
@@ -3278,7 +3278,7 @@ web.continue Verder
 web.copy Kopiëren
 web.delete Verwijderen
 web.devices.last_used laatst gebruikt {day} {time}
-web.devices.none Geen apparaat gekoppeld. Koppel een telefoon met de code op de tv: Netwerk instellingen > Webserver (nhttpd) > Telefoon koppelen.
+web.devices.none Geen apparaat gekoppeld. Neutrino toont de code om te koppelen onder Netwerk instellingen > Webserver (nhttpd) > Apparaat koppelen.
 web.devices.remove_ask "{name}" verwijderen?
 web.devices.title Gekoppelde apparaten
 web.done Klaar
@@ -3286,7 +3286,7 @@ web.edit Bewerken
 web.epg.next_day Volgende dag
 web.epg.prev_day Vorige dag
 web.error.authentication_off Aanmelden met een wachtwoord staat uit op deze box; het thuisnetwerk heeft toegang zonder.
-web.error.bad_code De code is onjuist of niet meer geldig. Toon een nieuwe op de tv.
+web.error.bad_code De code is onjuist of niet meer geldig. Toon een nieuwe in Neutrino.
 web.error.box_in_standby De box staat in standby.
 web.error.busy De box heeft het zappen niet aangenomen.
 web.error.in_use Daar is al iets gekoppeld.
@@ -3318,8 +3318,8 @@ web.error.not_stored De box kon het apparaat niet opslaan.
 web.error.playback_running Er speelt een bestand of een plugin.
 web.error.recording_running Er loopt een opname en er is geen tuner vrij voor deze zender.
 web.error.recording_without_duration Een opname heeft een einde na het begin nodig.
-web.error.refused De tv heeft het niet toegestaan.
-web.error.screen_for_the_viewer Op de tv staat een vraag voor de kijker open.
+web.error.refused Neutrino heeft het niet toegestaan.
+web.error.screen_for_the_viewer In Neutrino staat een vraag open die alleen daar kan worden beantwoord.
 web.error.screen_not_captured Er wordt al een schermafbeelding gemaakt.
 web.error.series_rule_exists Voor dit programma bestaat al een serietimer.
 web.error.series_rule_not_created De serietimer kon niet worden gemaakt.
@@ -3450,20 +3450,20 @@ web.nav.recordings Opnames
 web.nav.remote Afstandsbediening
 web.nav.timers Timers
 web.ok OK
-web.pair.allow Sta deze browser toe op de tv. De tv toont de code {code}.
-web.pair.ask De tv vragen
-web.pair.how Op de tv toont Netwerk instellingen > Webserver (nhttpd) > Telefoon koppelen een code om te scannen. Of vraag de tv vanaf hier:
+web.pair.allow Neutrino toont de code {code}. Sta deze browser daar toe met "Ja".
+web.pair.ask Neutrino vragen
+web.pair.how Neutrino toont een code om te scannen onder Netwerk instellingen > Webserver (nhttpd) > Apparaat koppelen. Of vraag Neutrino vanaf hier:
 web.pair.https Koppelen werkt via HTTPS. De browser waarschuwt één keer voor het certificaat van de box; {link} om dat te voorkomen.
 web.pair.install_ca installeer het
-web.pair.refused De tv heeft het niet toegestaan.
-web.pair.title Met de tv koppelen
-web.phone.allow Sta deze telefoon toe op de tv. De tv toont de code {code}.
+web.pair.refused Neutrino heeft het niet toegestaan.
+web.pair.title Met Neutrino koppelen
+web.phone.allow Neutrino toont de code {code}. Sta dit apparaat daar toe met "Ja".
 web.phone.ask_again Opnieuw vragen
 web.phone.box_silent De box antwoordt niet.
 web.phone.go_https Naar HTTPS
-web.phone.no_access Deze telefoon heeft geen toegang tot de box.
-web.phone.no_access_https Deze telefoon heeft geen toegang tot de box. Koppel hem via HTTPS.
-web.phone.no_access_pair Deze telefoon heeft geen toegang tot de box. Toon de code op de tv (Netwerk instellingen > Webserver (nhttpd) > Telefoon koppelen) en scan hem, of vraag de tv hier.
+web.phone.no_access Dit apparaat heeft geen toegang tot de box.
+web.phone.no_access_https Dit apparaat heeft geen toegang tot de box. Koppel het via HTTPS.
+web.phone.no_access_pair Dit apparaat heeft geen toegang tot de box. Toon de code in Neutrino (Netwerk instellingen > Webserver (nhttpd) > Apparaat koppelen) en scan hem, of vraag Neutrino hier.
 web.phone.no_answer Geen antwoord van de box
 web.phone.not_paired Niet gekoppeld: {why}
 web.phone.paired Gekoppeld
@@ -3497,10 +3497,10 @@ web.recordings.wall Wand
 web.reload Opnieuw laden
 web.remote.full_interface Volledige interface
 web.remote.full_screen Volledig scherm
-web.remote.keyboard Toetsenbord: pijlen, Enter = OK, Esc = Exit, 0-9, + / - volume, r g y b kleurtoetsen. {link} vult een telefoonscherm.
+web.remote.keyboard Toetsenbord: pijlen, Enter = OK, Esc = Exit, 0-9, + / - volume, r g y b kleurtoetsen. {link} vult het hele scherm.
 web.remote.no_menu Geen menu op het scherm
 web.remote.only Alleen afstandsbediening
-web.remote.only_phone Alleen afstandsbediening (telefoon)
+web.remote.only_phone Alleen afstandsbediening
 web.remote.osd_hint Het OSD van de box verschijnt hier na een toets
 web.remote.page_title Afstandsbediening - Neutrino
 web.remote.title Afstandsbediening

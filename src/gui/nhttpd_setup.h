@@ -59,7 +59,7 @@ class CNhttpdSetup : public CMenuTarget, public CChangeObserver
 		bool changeNotify(const neutrino_locale_t OptionName, void *Data);
 };
 
-/* Network > Web server > Pair a phone: the address with a one-time code as
+/* Network > Web server > Pair a device: the address with a one-time code as
  * a QR code, until a phone used it or Exit */
 class CNhttpdPair : public CMenuTarget
 {
