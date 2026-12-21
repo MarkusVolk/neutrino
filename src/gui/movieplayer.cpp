@@ -1067,7 +1067,11 @@ void CMoviePlayerGui::cutNeutrino()
 	playing = true;
 	/* set g_InfoViewer update timer to 1 sec, should be reset to default from restoreNeutrino->set neutrino mode  */
 	if (!isWebChannel)
+	{
 		g_InfoViewer->setUpdateTimer(1000 * 1000);
+		/* a start over the network can come while the infobar is open */
+		g_InfoViewer->killTitle();
+	}
 
 	if (isUPNP)
 		return;
