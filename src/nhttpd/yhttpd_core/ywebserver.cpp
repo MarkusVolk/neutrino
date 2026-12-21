@@ -659,12 +659,14 @@ bool CWebserver::run(void) {
 			return false;
 		}
 		fprintf(stderr, "[yhttpd] cannot listen on port %d. Retrying port %d.\n", HTTPD_STANDARD_PORT, HTTPD_FALLBACK_PORT);
-		daemon = start(HTTPD_FALLBACK_PORT, false);
+		port = HTTPD_FALLBACK_PORT;
+		/* what the clients are told is the port that answers */
+		Cyhttpd::ConfigList["WebsiteMain.port"] = itoa(port);
+		daemon = start(port, false);
 		if (!daemon) {
-			fprintf(stderr, "[yhttpd] cannot listen on port %d. Abort.\n", HTTPD_FALLBACK_PORT);
+			fprintf(stderr, "[yhttpd] cannot listen on port %d. Abort.\n", port);
 			return false;
 		}
-		port = HTTPD_FALLBACK_PORT;
 	}
 	aprintf("listening on port %d\n", port);
 	yapi::listening(port);

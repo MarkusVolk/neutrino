@@ -888,7 +888,6 @@ void CNetworkSetup::showCurrentNetworkSettings()
 	CConfigFile config(',');
 	config.loadConfig(HTTPD_CONFIGFILE);
 	std::string httpd_host = config.getString("WebsiteMain.host", HTTPD_DEFAULT_HOST);
-	int httpd_port = config.getInt32("WebsiteMain.port", HTTPD_STANDARD_PORT);
 
 	netGetIP(g_settings.ifname, ip, mask, broadcast);
 	if (ip[0] == 0)
@@ -916,7 +915,7 @@ void CNetworkSetup::showCurrentNetworkSettings()
 	text += "nhttpd-";
 	text += g_Locale->getText(LOCALE_NETWORKMENU_HTTPD_PORT);
 	text += ": ";
-	text += to_string(httpd_port);
+	text += to_string(httpdPort());
 	text += '\n';
 	text += "nhttpd-";
 	text += g_Locale->getText(LOCALE_NETWORKMENU_HTTPD_HOST);
