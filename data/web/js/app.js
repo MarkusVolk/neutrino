@@ -833,7 +833,7 @@ function pairCard(s) {
 	const card = h("div", { class: "card signin" }, h("h1", {}, tr("pair.title")));
 	if (!s.secure) {
 		const url = httpsUrl("/#/signin");
-		card.append(h("p", { class: "dim" }, trx("pair.https", { link: h("a", { href: "/api/v1/system/ca" }, tr("pair.install_ca")) })),
+		card.append(h("p", { class: "dim" }, tr("pair.https")),
 			url ? h("a", { class: "btn primary", href: url }, tr("https.switch")) : h("p", { class: "error small" }, tr("https.off")));
 		return card;
 	}

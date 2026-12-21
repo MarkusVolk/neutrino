@@ -3453,8 +3453,7 @@ web.ok OK
 web.pair.allow Neutrino toont de code {code}. Sta deze browser daar toe met "Ja".
 web.pair.ask Neutrino vragen
 web.pair.how Neutrino toont een code om te scannen onder Netwerk instellingen > Webserver (nhttpd) > Apparaat koppelen. Of vraag Neutrino vanaf hier:
-web.pair.https Koppelen werkt via HTTPS. De browser waarschuwt één keer voor het certificaat van de box; {link} om dat te voorkomen.
-web.pair.install_ca installeer het
+web.pair.https Koppelen werkt via HTTPS.
 web.pair.refused Neutrino heeft het niet toegestaan.
 web.pair.title Met Neutrino koppelen
 web.phone.allow Neutrino toont de code {code}. Sta dit apparaat daar toe met "Ja".

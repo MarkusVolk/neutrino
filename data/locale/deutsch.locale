@@ -3453,8 +3453,7 @@ web.ok OK
 web.pair.allow Neutrino zeigt den Code {code}. Diesen Browser dort mit „Ja“ erlauben.
 web.pair.ask Bei Neutrino anfragen
 web.pair.how Neutrino zeigt unter Netzwerk > Webserver (nhttpd) > Gerät koppeln einen Code zum Scannen. Oder von hier aus bei Neutrino anfragen:
-web.pair.https Koppeln geht über HTTPS. Der Browser warnt einmal wegen des Zertifikats der Box; {link}, um das zu vermeiden.
-web.pair.install_ca es installieren
+web.pair.https Koppeln geht über HTTPS.
 web.pair.refused Neutrino hat es nicht erlaubt.
 web.pair.title Mit Neutrino koppeln
 web.phone.allow Neutrino zeigt den Code {code}. Dieses Gerät dort mit „Ja“ erlauben.

@@ -3481,7 +3481,6 @@ const char * locale_real_names[] =
 	"web.pair.ask",
 	"web.pair.how",
 	"web.pair.https",
-	"web.pair.install_ca",
 	"web.pair.refused",
 	"web.pair.title",
 	"web.phone.allow",

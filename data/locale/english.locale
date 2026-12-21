@@ -3453,8 +3453,7 @@ web.ok OK
 web.pair.allow Neutrino shows the code {code}. Allow this browser there with "Yes".
 web.pair.ask Ask Neutrino
 web.pair.how Neutrino shows a code to scan under Network > Web server (nhttpd) > Pair a device. Or ask Neutrino from here:
-web.pair.https Pairing works over HTTPS. The browser warns once about the certificate of the box; {link} to avoid that.
-web.pair.install_ca install it
+web.pair.https Pairing works over HTTPS.
 web.pair.refused Neutrino did not allow it.
 web.pair.title Pair with Neutrino
 web.phone.allow Neutrino shows the code {code}. Allow this device there with "Yes".

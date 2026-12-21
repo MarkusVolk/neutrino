@@ -3453,8 +3453,7 @@ web.ok OK
 web.pair.allow Neutrino zobrazuje kód {code}. Povoľte tam tento prehliadač voľbou „Áno“.
 web.pair.ask Opýtať sa Neutrina
 web.pair.how Neutrino zobrazí kód na naskenovanie v ponuke Sieť > Webový server (nhttpd) > Spárovať zariadenie. Alebo sa opýtajte Neutrina odtiaľto:
-web.pair.https Párovanie funguje cez HTTPS. Prehliadač raz upozorní na certifikát boxu; {link}, aby sa to nestávalo.
-web.pair.install_ca nainštalujte ho
+web.pair.https Párovanie funguje cez HTTPS.
 web.pair.refused Neutrino to nepovolilo.
 web.pair.title Spárovať s Neutrinom
 web.phone.allow Neutrino zobrazuje kód {code}. Povoľte tam toto zariadenie voľbou „Áno“.
