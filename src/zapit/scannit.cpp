@@ -319,7 +319,7 @@ bool CNit::ParseSatelliteDescriptor(SatelliteDeliverySystemDescriptor * sd, Tran
 	newSat += ((sd->getOrbitalPosition()) & 0xF);
 
 	if (newSat > 1800)
-		newSat = 3600 - newSat;
+		newSat -= 3600;
 	if (!sd->getWestEastFlag())
 		newSat = -newSat;
 	if (abs(newSat - satellitePosition) < 5)

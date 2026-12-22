@@ -524,7 +524,7 @@ void CSdt::FixWhiteSpaces(std::string &str)
 
 	if(isspace(str[0]))
 		str = str.substr(1, str.length());
-	if(isspace(str[str.length()-1]))
+	if(!str.empty() && isspace(str[str.length()-1]))
 		str = str.substr(0, str.length()-1);
 }
 
