@@ -114,7 +114,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 	int dummy = 0;
 	unsigned ums = g_settings.usermenu.size();
 	for (unsigned int i = 0; i < ums; i++)
-		if (g_settings.usermenu[i]->key == msg)
+		if (g_settings.usermenu[i] && g_settings.usermenu[i]->key == msg)
 		{
 			button = i;
 			break;

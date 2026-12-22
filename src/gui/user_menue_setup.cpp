@@ -237,7 +237,10 @@ int CUserMenuSetup::showSetup()
 		CMenuOptionStringChooser *c = new CMenuOptionStringChooser(std::string(""), NULL, true, NULL, CRCInput::RC_nokey, NULL, true);
 		c->setTitle(LOCALE_USERMENU_ITEMS);
 		c->setOptions(options);
-		c->setOptionValue(vals[*it]);
+		/* an item of a plugin that is not installed stays under its own name */
+		std::map<std::string, std::string>::iterator val = vals.find(*it);
+		std::string value = val != vals.end() ? val->second : *it;
+		c->setOptionValue(value);
 		ums->addItem(c);
 	}
 
@@ -258,8 +261,10 @@ int CUserMenuSetup::showSetup()
 	std::string none = to_string(SNeutrinoSettings::ITEM_NONE);
 	for (int count = item_offset; count < items_end; count++)
 	{
-		std::string lk = keys[static_cast<CMenuOptionStringChooser *>(ums->getItem(count))->getOptionValue()];
-		if (lk == none)
+		std::string value = static_cast<CMenuOptionStringChooser *>(ums->getItem(count))->getOptionValue();
+		std::map<std::string, std::string>::const_iterator key = keys.find(value);
+		std::string lk = key != keys.end() ? key->second : value;
+		if (lk.empty() || lk == none)
 			continue;
 		appendSettingsText(g_settings.usermenu[button]->items, delim + lk);
 		delim = ",";

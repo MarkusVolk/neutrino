@@ -2384,7 +2384,8 @@ void CNeutrinoApp::saveSetup(const char *fname)
 	// usermenu
 	for (unsigned int i = 0, count = 4; i < g_settings.usermenu.size(); i++)
 	{
-		if (g_settings.usermenu[i]->key != CRCInput::RC_nokey)
+		/* one deleted in the open menu is NULL until that closes */
+		if (g_settings.usermenu[i] && g_settings.usermenu[i]->key != CRCInput::RC_nokey)
 		{
 			std::string name;
 			if (i < 4)
