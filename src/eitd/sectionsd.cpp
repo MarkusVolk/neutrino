@@ -358,7 +358,9 @@ static unsigned tableRank(unsigned char table_id)
 		readLockMessaging();
 		// only if it is the current channel... and if we don't have them already.
 		if (evt.get_channel_id() == messaging_current_servicekey && 
-				(messaging_got_CN != 0x03)) { 
+				(messaging_got_CN != 0x03)) {
+			/* read again: an event put in before the known next one counts, too */
+			bool have_next = messaging_got_CN & 0x02;
 debug(DEBUG_ERROR, "addEvent: ch %012" PRIx64 " running %d (%s) got_CN %d", evt.get_channel_id(), evt.runningStatus(), evt.runningStatus() > 2 ? "curr" : "next", messaging_got_CN);
 
 			unlockMessaging();
@@ -388,7 +390,7 @@ debug(DEBUG_ERROR, "addEvent: ch %012" PRIx64 " running %d (%s) got_CN %d", evt.
 						evt.runningStatus(), evt.eventID, evt.getName().c_str());
 				}
 			} else {
-				if ((!myNextEvent    || (myNextEvent    && (*myNextEvent).uniqueKey()    != evt.uniqueKey() && (*myNextEvent).times.begin()->startzeit < evt.times.begin()->startzeit)) &&
+				if ((!myNextEvent    || !have_next || (myNextEvent    && (*myNextEvent).uniqueKey()    != evt.uniqueKey() && (*myNextEvent).times.begin()->startzeit < evt.times.begin()->startzeit)) &&
 						(!myCurrentEvent || (myCurrentEvent && (*myCurrentEvent).uniqueKey() != evt.uniqueKey()))) {
 					delete myNextEvent;
 					myNextEvent = new SIevent(evt);
