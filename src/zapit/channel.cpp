@@ -410,7 +410,7 @@ void CZapitChannel::dumpServiceXml(FILE * fd, const char * action)
 				getServiceType(), scrambled, number, flags);
 
 	} else if(getPidsFlag()) {
-		fprintf(fd, "\t\t\t<S i=\"%04x\" n=\"%s\" v=\"%x\" a=\"%x\" p=\"%x\" pmt=\"%x\" tx=\"%x\" t=\"%x\" vt=\"%d\" s=\"%d\" num=\"%d\" f=\"%d\"/>\n",
+		fprintf(fd, "\t\t\t<S i=\"%04x\" n=\"%s\" v=\"%x\" a=\"%x\" p=\"%x\" pmt=\"%x\" tx=\"%x\" t=\"%x\" vt=\"%x\" s=\"%d\" num=\"%d\" f=\"%d\"/>\n",
 				getServiceId(), convert_UTF8_To_UTF8_XML(name.c_str()).c_str(),
 				getVideoPid(), getPreAudioPid(),
 				getPcrPid(), getPmtPid(), getTeletextPid(),
