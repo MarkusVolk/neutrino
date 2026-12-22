@@ -2572,9 +2572,10 @@ void CZapit::addChannelToBouquet(const unsigned int bouquet, const t_channel_id 
 	CZapitChannel* chan = CServiceManager::getInstance()->FindChannel(channel_id);
 
 	if (chan != NULL)
-		if (bouquet < g_bouquetManager->Bouquets.size())
-			g_bouquetManager->Bouquets[bouquet]->addServiceLocked(chan);
-		else
+		if (bouquet < g_bouquetManager->Bouquets.size()) {
+			if (!g_bouquetManager->Bouquets[bouquet]->getChannelByChannelID(channel_id))
+				g_bouquetManager->Bouquets[bouquet]->addServiceLocked(chan);
+		} else
 			WARN("bouquet not found");
 	else
 		WARN("channel_id not found in channellist");
