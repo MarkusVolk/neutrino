@@ -92,6 +92,12 @@ bool CConfigFile::saveConfig(const char *const filename, char _delimiter)
 {
 	std::string tmpname = std::string(filename) + ".tmp";
 	unlink(tmpname.c_str());
+	/* a file only its owner may read stays one, also while it is written */
+	struct stat st;
+	mode_t mode = ::stat(filename, &st) == 0 ? (st.st_mode & 0777) : (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+	int newfd = ::open(tmpname.c_str(), O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+	if (newfd >= 0)
+		::close(newfd);
 	std::fstream configFile(tmpname.c_str(), std::ios::out);
 
 	if (configFile.good())
@@ -123,7 +129,7 @@ bool CConfigFile::saveConfig(const char *const filename, char _delimiter)
 			return false;
 		}
 
-		chmod(tmpname.c_str(), S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+		chmod(tmpname.c_str(), mode);
 		/* TODO: check available space? */
 		if (rename(tmpname.c_str(), filename) != 0)
 		{

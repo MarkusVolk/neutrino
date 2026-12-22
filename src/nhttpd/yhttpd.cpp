@@ -416,6 +416,8 @@ void Cyhttpd::ReadConfig(void) {
 	// Save if new defaults are set
 	if (!have_config)
 		Config->saveConfig(HTTPD_CONFIGFILE);
+	/* the password and the tokens are in it */
+	chmod(HTTPD_CONFIGFILE, S_IRUSR | S_IWUSR);
 	log_level_printf(3, "ReadConfig End\n");
 	delete Config;
 }
