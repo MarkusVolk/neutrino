@@ -926,7 +926,7 @@ int eval_triplet(int iOData, tstCachedPage *pstCachedPage,
 					printf("  AP=0,0");
 				if ((iData>>5) == 0)
 					printf("  Address Display R0 FRowCol T%x#%x", (iData>>3)&0x03, iData&0x07);
-				else if ((iData>>5) == 0)
+				else if ((iData>>5) == 3)
 					printf("  Address Display R0->24 FRowCol T%x#%x", (iData>>3)&0x03, iData&0x07);
 			}
 #endif
@@ -941,7 +941,7 @@ int eval_triplet(int iOData, tstCachedPage *pstCachedPage,
 
 					if (row <= 24 && (iData>>5) == 0)
 						maxrow = row;
-					else if ((iData>>5) == 0)
+					else if ((iData>>5) == 3)
 						maxrow = 24;
 					else
 						maxrow = -1;
@@ -1528,7 +1528,7 @@ void eval_l25()
 
 
 			for (r = 0; r < 25; r++)
-				for (c = 0; c < 39; c++)
+				for (c = 0; c < 40; c++)
 				{
 					if (BlackBgSubst && page_atrb[o].bg == black && !(page_atrb[o].IgnoreAtBlackBgSubst))
 					{
@@ -3280,10 +3280,7 @@ void ConfigMenu(int Init)
 							int i1;
 
 							for (i1=hotindex; i1<maxhotlist; i1++) /* move rest of list */
-							{
-								if(i1+1<maxhotlist)
-									hotlist[i1] = hotlist[i1+1];
-							}
+								hotlist[i1] = hotlist[i1+1];
 							maxhotlist--;
 							if (hotindex > maxhotlist)
 								hotindex = maxhotlist;
@@ -3514,7 +3511,8 @@ void PageInput(int Number)
 	}
 
 	/* generate pagenumber */
-	temp_page |= Number << inputcounter*4;
+	if (inputcounter >= 0)
+		temp_page |= Number << inputcounter*4;
 
 	inputcounter--;
 
@@ -4515,14 +4513,8 @@ void RenderChar(int Char, tstPageAttr *Attribute, int zoom, int yoffset)
 		return;
 	}
 
-	/* get colors */
-	if (Attribute->inverted)
-	{
-		int t = Attribute->fg;
-		Attribute->fg = Attribute->bg;
-		Attribute->bg = t;
-	}
-	fgcolor = Attribute->fg;
+	/* get colors; the attribute stays as it is for the next time */
+	fgcolor = Attribute->inverted ? Attribute->bg : Attribute->fg;
 	if (transpmode[boxed] == 1 && PosY < StartY + 24*fontheight)
 	{
 		if (fgcolor == transp) /* outside boxed elements (subtitles, news) completely transparent */
@@ -4531,7 +4523,7 @@ void RenderChar(int Char, tstPageAttr *Attribute, int zoom, int yoffset)
 			bgcolor = transp2;
 	}
 	else
-		bgcolor = Attribute->bg;
+		bgcolor = Attribute->inverted ? Attribute->fg : Attribute->bg;
 
 	/* handle mosaic */
 	if ((Attribute->charset == C_G1C || Attribute->charset == C_G1S) &&
@@ -5172,7 +5164,7 @@ void DoFlashing(int startrow)
 							case 3: if (flashphase>=500 && flashphase<750) doflash = 1;
 						}
 						break;
-					case 0x11 :	// decremental flash
+					case 0x14 :	// decremental flash
 						decflash--;
 						if (decflash<1) decflash = 3;
 						switch (decflash)
