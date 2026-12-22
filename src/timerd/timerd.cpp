@@ -33,6 +33,7 @@
 #include <sectionsdclient/sectionsdclient.h>
 #include <connection/basicserver.h>
 #include <timerdclient/timerdmsg.h>
+#include <system/helpers.h>
 #include <system/set_threadname.h>
 
 #include "debug.h"
@@ -80,6 +81,7 @@ bool timerd_parse_command(CBasicMessage::Header &rmsg, int connfd)
 		case CTimerdMsg::CMD_GETTIMER:						// query timer data
 			CTimerdMsg::commandGetTimer msgGetTimer;
 			CTimerd::responseGetTimer resp;
+			memset(&resp, 0, sizeof(resp));	// an unknown id is answered as well
 			/* A read cut short leaves part of the id unset, and an id made
 			   partly of what the stack held can name another timer. */
 			if (!CBasicServer::receive_data(connfd,&msgGetTimer, sizeof(msgGetTimer)))
@@ -118,7 +120,7 @@ bool timerd_parse_command(CBasicMessage::Header &rmsg, int connfd)
 						resp.channel_id = ev->eventInfo.channel_id;
 						resp.apids = ev->eventInfo.apids;
 						strcpy(resp.recordingDir, ev->recordingDir.substr(0,sizeof(resp.recordingDir)-1).c_str());
-						strcpy(resp.epgTitle, ev->epgTitle.substr(0,sizeof(resp.epgTitle)-1).c_str());
+						strcpy(resp.epgTitle, utf8_truncate(ev->epgTitle, sizeof(resp.epgTitle)-1).c_str());
 					}
 					else if(event->eventType == CTimerd::TIMER_ZAPTO)
 					{
@@ -127,7 +129,7 @@ bool timerd_parse_command(CBasicMessage::Header &rmsg, int connfd)
 						resp.epg_starttime = ev->eventInfo.epg_starttime;
 						resp.channel_id = ev->eventInfo.channel_id;
 						resp.apids = ev->eventInfo.apids;
-						strcpy(resp.epgTitle, ev->epgTitle.substr(0,sizeof(resp.epgTitle)-1).c_str());
+						strcpy(resp.epgTitle, utf8_truncate(ev->epgTitle, sizeof(resp.epgTitle)-1).c_str());
 					}
 					else if(event->eventType == CTimerd::TIMER_REMIND)
 					{
@@ -187,7 +189,7 @@ bool timerd_parse_command(CBasicMessage::Header &rmsg, int connfd)
 						lresp.channel_id = ev->eventInfo.channel_id;
 						lresp.apids = ev->eventInfo.apids;
 						strcpy(lresp.recordingDir, ev->recordingDir.substr(0,sizeof(lresp.recordingDir)-1).c_str());
-						strcpy(lresp.epgTitle, ev->epgTitle.substr(0,sizeof(lresp.epgTitle)-1).c_str());
+						strcpy(lresp.epgTitle, utf8_truncate(ev->epgTitle, sizeof(lresp.epgTitle)-1).c_str());
 					}
 					else if(event->eventType == CTimerd::TIMER_ZAPTO)
 					{
@@ -196,7 +198,7 @@ bool timerd_parse_command(CBasicMessage::Header &rmsg, int connfd)
 						lresp.epg_starttime = ev->eventInfo.epg_starttime;
 						lresp.channel_id = ev->eventInfo.channel_id;
 						lresp.apids = ev->eventInfo.apids;
-						strcpy(lresp.epgTitle, ev->epgTitle.substr(0,sizeof(lresp.epgTitle)-1).c_str());
+						strcpy(lresp.epgTitle, utf8_truncate(ev->epgTitle, sizeof(lresp.epgTitle)-1).c_str());
 					}
 					else if(event->eventType == CTimerd::TIMER_REMIND)
 					{

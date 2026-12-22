@@ -43,6 +43,7 @@
 
 #include "debug.h"
 #include "timermanager.h"
+#include <system/helpers.h>
 #include <system/set_threadname.h>
 
 #include <driver/display.h>
@@ -243,6 +244,7 @@ void* CTimerManager::timerThread(void *arg)
 				dprintf("sectionsd says \"time ok\"\n");
 				timerManager->m_isTimeSet=true;
 				timerManager->loadEventsFromConfig();
+				timerManager->saveEventsToConfig();
 			}
 			else
 			{
@@ -887,7 +889,6 @@ void CTimerManager::loadEventsFromConfig()
 			}
 		}
 	}
-	saveEventsToConfig();
 }
 // -------------------------------------------------------------------------------------
 void CTimerManager::loadRecordingSafety()
@@ -904,8 +905,8 @@ void CTimerManager::loadRecordingSafety()
 	}
 	else
 	{
-		m_extraTimeStart = config.getInt32 ("EXTRA_TIME_START",0);
-		m_extraTimeEnd  = config.getInt32 ("EXTRA_TIME_END",0);
+		m_extraTimeStart = config.getInt32 ("EXTRA_TIME_START",300);
+		m_extraTimeEnd  = config.getInt32 ("EXTRA_TIME_END",300);
 	}
 }
 // -------------------------------------------------------------------------------------
@@ -950,6 +951,11 @@ bool CTimerManager::shutdown()
 	pthread_cancel(thrTimer);
 	pthread_join(thrTimer, NULL);
 	dprintf("Timermanager thread terminated\n");
+
+	/* the clock was never set: the timers are still in the file only, and
+	   saving would replace them; the wake-up needs them as well */
+	if (!m_isTimeSet)
+		loadEventsFromConfig();
 
 	if (m_saveEvents)
 	{
@@ -1472,7 +1478,7 @@ void CTimerEvent_Record::fireEvent()
 	CTimerd::RecordingInfo ri=eventInfo;
 	ri.eventID=eventID;
 	strcpy(ri.recordingDir, recordingDir.substr(0,sizeof(ri.recordingDir)-1).c_str());
-	strcpy(ri.epgTitle, epgTitle.substr(0,sizeof(ri.epgTitle)-1).c_str());
+	strcpy(ri.epgTitle, utf8_truncate(epgTitle, sizeof(ri.epgTitle)-1).c_str());
 	CTimerManager::getInstance()->getEventServer()->sendEvent(CTimerdClient::EVT_RECORD_START,
 								  CEventServer::INITID_TIMERD,
 								  &ri,
@@ -1488,7 +1494,7 @@ void CTimerEvent_Record::announceEvent()
 	CTimerd::RecordingInfo ri=eventInfo;
 	ri.eventID=eventID;
 	strcpy(ri.recordingDir, recordingDir.substr(0,sizeof(ri.recordingDir)-1).c_str());
-	strcpy(ri.epgTitle, epgTitle.substr(0,sizeof(ri.epgTitle)-1).c_str());
+	strcpy(ri.epgTitle, utf8_truncate(epgTitle, sizeof(ri.epgTitle)-1).c_str());
 	CTimerManager::getInstance()->getEventServer()->sendEvent(CTimerdClient::EVT_ANNOUNCE_RECORD, CEventServer::INITID_TIMERD,
 								  &ri,sizeof(CTimerd::RecordingInfo));
 	dprintf("Record announcement\n");
@@ -1556,6 +1562,14 @@ void CTimerEvent_Record::Reschedule()
 	getEpgId();
 }
 //------------------------------------------------------------
+/* a channel may have its guide under another id, as web channels do */
+static t_channel_id guideChannel(t_channel_id channel_id)
+{
+	CServiceManager::ChannelGuard guard;
+	CZapitChannel *channel = CServiceManager::getInstance()->FindChannel(channel_id);
+	return channel ? channel->getEpgID() : channel_id;
+}
+
 /* The programme a timer is for, from what the timer knows of it: its start
    (epg_starttime, else from) and, for a recording, its end. The guide's event
    ids do not last (sectionsd numbers XMLTV programmes anew at every reading)
@@ -1567,7 +1581,7 @@ void CTimerEvent_Record::Reschedule()
 static void findTimerEvent(CTimerd::EventInfo &info, time_t from, time_t to, time_t check_time)
 {
 	CChannelEventList evtlist;
-	CEitManager::getInstance()->getEventsServiceKey(info.channel_id, evtlist);
+	CEitManager::getInstance()->getEventsServiceKey(guideChannel(info.channel_id), evtlist);
 	time_t start = info.epg_starttime ? info.epg_starttime : from;
 
 	const CChannelEvent *best = NULL;
@@ -1645,7 +1659,7 @@ bool CTimerEvent_Record::adjustToCurrentEPG()
 		return false;
 
 	CChannelEventList evtlist;
-	CEitManager::getInstance()->getEventsServiceKey(eventInfo.channel_id, evtlist);
+	CEitManager::getInstance()->getEventsServiceKey(guideChannel(eventInfo.channel_id), evtlist);
 
 	int pre = 0, post = 0;
 	CTimerManager::getInstance()->getRecordingSafety(pre, post);
@@ -1665,7 +1679,6 @@ bool CTimerEvent_Record::adjustToCurrentEPG()
 	{
 		if ( e->startTime <= check_time && (e->startTime + (int)e->duration) >= check_time)
 		{
-			_announceTime = e->startTime - (alarmTime - announceTime);
 			_alarmTime = e->startTime;
 			_stopTime = e->startTime + e->duration;
 			break;
@@ -1676,6 +1689,7 @@ bool CTimerEvent_Record::adjustToCurrentEPG()
 		_alarmTime -= pre;
 		_stopTime += post;
 	}
+	_announceTime += _alarmTime - alarmTime;
 
 	if ((_alarmTime != alarmTime) || (_announceTime != announceTime) || (_stopTime != stopTime)) {
 		alarmTime = _alarmTime; announceTime = _announceTime; stopTime = _stopTime;
@@ -1694,7 +1708,7 @@ void CTimerEvent_Zapto::announceEvent()
 	CTimerd::RecordingInfo ri=eventInfo;
 	ri.eventID=eventID;
 	ri.recordingDir[0] = 0;
-	strcpy(ri.epgTitle, epgTitle.substr(0,sizeof(ri.epgTitle)-1).c_str());
+	strcpy(ri.epgTitle, utf8_truncate(epgTitle, sizeof(ri.epgTitle)-1).c_str());
 
 	CTimerManager::getInstance()->getEventServer()->sendEvent(CTimerdClient::EVT_ANNOUNCE_ZAPTO,
 								  CEventServer::INITID_TIMERD,

@@ -2249,6 +2249,15 @@ std::string iso_8859_1_to_utf8(std::string &str)
 	return strOut;
 }
 
+std::string utf8_truncate(const std::string &str, size_t len)
+{
+	if (str.size() <= len)
+		return str;
+	while (len > 0 && ((unsigned char) str[len] & 0xC0) == 0x80)
+		len--;
+	return str.substr(0, len);
+}
+
 bool utf8_check_is_valid(const std::string &str)
 {
 	int c, i, ix, n, j;

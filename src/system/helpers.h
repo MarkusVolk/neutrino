@@ -258,6 +258,8 @@ std::string readFile(std::string file);
 
 std::string iso_8859_1_to_utf8(std::string &str);
 bool utf8_check_is_valid(const std::string &str);
+/* at most len bytes of str, without a part of a character at the end */
+std::string utf8_truncate(const std::string &str, size_t len);
 
 std::string randomString(unsigned int length = 10);
 std::string randomFile(std::string suffix = "tmp", std::string directory = "/tmp", unsigned int length = 10);
