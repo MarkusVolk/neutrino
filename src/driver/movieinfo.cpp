@@ -377,7 +377,7 @@ bool CMovieInfo::parseXmlTree(std::string &_text, MI_MOVIE_INFO *movie_info)
 					pos2++;
 				if (text[pos + pos2] == '\"') {
 					int pos3 = pos2 + 1;
-					while (text[pos + pos3] != '\"' && text[pos + pos3] != 0 && text[pos + pos3] != '/')
+					while (text[pos + pos3] != '\"' && text[pos + pos3] != 0)
 						pos3++;
 					if (text[pos + pos3] == '\"')
 					{
@@ -428,7 +428,7 @@ bool CMovieInfo::parseXmlTree(std::string &_text, MI_MOVIE_INFO *movie_info)
 										pos2++;
 									if (text[pos + pos2] == '\"') {
 										int pos3 = pos2 + 1;
-										while (text[pos + pos3] != '\"' && text[pos + pos3] != 0 && text[pos + pos3] != '/')
+										while (text[pos + pos3] != '\"' && text[pos + pos3] != 0)
 											pos3++;
 										if (text[pos + pos3] == '\"')
 										{

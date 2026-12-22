@@ -453,6 +453,8 @@ bool CMovieBrowser::showMenu(bool calledExternally)
 			updateSerienames();
 			refreshBrowserList();
 			refreshFilterList();
+			if (m_windowFocus == MB_FOCUS_WALL)
+				m_wall.paint();
 			refreshTitle();
 			refreshMovieInfo();
 			refreshFoot();

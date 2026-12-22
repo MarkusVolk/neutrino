@@ -181,9 +181,25 @@ int CMovieBrowser::exec(CMenuTarget* parent, const std::string & actionKey)
 
 		for (unsigned int i = 0; i< current_list->size();i++)
 		{
-			if (!((*current_list)[i]->parentalLockAge != 0 && movieInfoUpdateAllIfDestEmptyOnly == true) &&
+			if (!(!(*current_list)[i]->epgTitle.empty() && movieInfoUpdateAllIfDestEmptyOnly == true) &&
 					movieInfoUpdateAll[MB_INFO_TITLE])
+				(*current_list)[i]->epgTitle = m_movieSelectionHandler->epgTitle;
+
+			if (!(!(*current_list)[i]->epgInfo1.empty() && movieInfoUpdateAllIfDestEmptyOnly == true) &&
+					movieInfoUpdateAll[MB_INFO_INFO1])
+				(*current_list)[i]->epgInfo1 = m_movieSelectionHandler->epgInfo1;
+
+			if (!((*current_list)[i]->parentalLockAge != 0 && movieInfoUpdateAllIfDestEmptyOnly == true) &&
+					movieInfoUpdateAll[MB_INFO_PARENTAL_LOCKAGE])
 				(*current_list)[i]->parentalLockAge = m_movieSelectionHandler->parentalLockAge;
+
+			if (!((*current_list)[i]->productionDate != 0 && movieInfoUpdateAllIfDestEmptyOnly == true) &&
+					movieInfoUpdateAll[MB_INFO_PRODDATE])
+				(*current_list)[i]->productionDate = m_movieSelectionHandler->productionDate;
+
+			if (!((*current_list)[i]->length != 0 && movieInfoUpdateAllIfDestEmptyOnly == true) &&
+					movieInfoUpdateAll[MB_INFO_LENGTH])
+				(*current_list)[i]->length = m_movieSelectionHandler->length;
 
 			if (!(!(*current_list)[i]->serieName.empty() && movieInfoUpdateAllIfDestEmptyOnly == true) &&
 					movieInfoUpdateAll[MB_INFO_SERIE])
@@ -212,7 +228,7 @@ int CMovieBrowser::exec(CMenuTarget* parent, const std::string & actionKey)
 	}
 	else if (actionKey == "reload_movie_info")
 	{
-		loadMovies(false);
+		loadMovies();
 		updateMovieSelection();
 	}
 	else if (actionKey == "run")
@@ -239,7 +255,7 @@ int CMovieBrowser::exec(CMenuTarget* parent, const std::string & actionKey)
 	else if (actionKey == "copy_onefile" || actionKey == "copy_several")
 	{
 		bool onefile = (actionKey == "copy_onefile");
-		if ((show_mode == MB_SHOW_RECORDS) && (ShowMsg(LOCALE_MESSAGEBOX_INFO, onefile ? LOCALE_MOVIEBROWSER_COPY : LOCALE_MOVIEBROWSER_COPIES, CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo) == CMsgBox::mbrYes))
+		if ((show_mode == MB_SHOW_RECORDS) && m_movieSelectionHandler != NULL && (ShowMsg(LOCALE_MESSAGEBOX_INFO, onefile ? LOCALE_MOVIEBROWSER_COPY : LOCALE_MOVIEBROWSER_COPIES, CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo) == CMsgBox::mbrYes))
 		{
 			CHintBox hintBox(LOCALE_MESSAGEBOX_INFO, LOCALE_MOVIEBROWSER_COPYING);
 			hintBox.paint();
@@ -276,7 +292,7 @@ int CMovieBrowser::exec(CMenuTarget* parent, const std::string & actionKey)
 			ShowMsg(LOCALE_MESSAGEBOX_ERROR, "Impossible to cut playing movie.", CMsgBox::mbrCancel, CMsgBox::mbCancel, NEUTRINO_ICON_ERROR);
 		else
 #endif
-		if ((show_mode == MB_SHOW_RECORDS) && (ShowMsg(LOCALE_MESSAGEBOX_INFO, LOCALE_MOVIEBROWSER_CUT, CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo) == CMsgBox::mbrYes))
+		if ((show_mode == MB_SHOW_RECORDS) && m_movieSelectionHandler != NULL && (ShowMsg(LOCALE_MESSAGEBOX_INFO, LOCALE_MOVIEBROWSER_CUT, CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo) == CMsgBox::mbrYes))
 		{
 			CHintBox hintBox(LOCALE_MESSAGEBOX_INFO, LOCALE_MOVIEBROWSER_CUTTING);
 			hintBox.paint();

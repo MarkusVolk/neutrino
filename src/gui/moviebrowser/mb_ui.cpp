@@ -618,6 +618,8 @@ void CMovieBrowser::refreshBrowserList(void) //P1
 		m_movieSelectionHandler = NULL;
 		if (m_pcBrowser != NULL)
 			m_pcBrowser->setLines(&m_browserListLines);//FIXME last delete test
+		if (m_windowFocus == MB_FOCUS_WALL)
+			m_wall.build(m_vHandleBrowserList);
 		return; // exit here if nothing else is to do
 	}
 
@@ -636,7 +638,12 @@ void CMovieBrowser::refreshBrowserList(void) //P1
 	// sort the not filtered files
 	onSortMovieInfoHandleList(m_vHandleBrowserList,m_settings.sorting.item,MB_DIRECTION_AUTO);
 
-
+	/* the movies the wall and the selection point to may be gone */
+	if (m_windowFocus == MB_FOCUS_WALL)
+	{
+		m_wall.build(m_vHandleBrowserList);
+		m_movieSelectionHandler = m_wall.selected();
+	}
 
 	for (unsigned int handle=0; handle < m_vHandleBrowserList.size() ;handle++)
 	{
