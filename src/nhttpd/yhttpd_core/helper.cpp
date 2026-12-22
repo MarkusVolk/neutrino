@@ -73,7 +73,8 @@ std::string itoa(unsigned int conv) {
 //-------------------------------------------------------------------------
 std::string timeString(time_t time) {
 	char tmp[7] = { '\0' };
-	struct tm *tm = localtime(&time);
+	struct tm buf;
+	struct tm *tm = localtime_r(&time, &buf);
 	if (strftime(tmp, 6, "%H:%M", tm))
 		return std::string(tmp);
 	else
@@ -309,6 +310,26 @@ std::string json_out_error(std::string _error) {
 // JSON: convert string to JSON-String
 //-----------------------------------------------------------------------------
 
+/* length of the UTF-8 sequence at pos, 0 if there is no valid one */
+static size_t utf8SequenceLength(const std::string &str, size_t pos)
+{
+	const unsigned char c = str[pos];
+	const size_t len = c < 0x80 ? 1 : c < 0xC2 ? 0 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : c < 0xF5 ? 4 : 0;
+	if (len == 0 || pos + len > str.length())
+		return 0;
+	for (size_t i = 1; i < len; i++)
+		if (((unsigned char) str[pos + i] & 0xC0) != 0x80)
+			return 0;
+	if (len > 2)
+	{
+		/* overlong forms, surrogates and what is beyond U+10FFFF */
+		const unsigned char next = str[pos + 1];
+		if ((c == 0xE0 && next < 0xA0) || (c == 0xED && next > 0x9F) || (c == 0xF0 && next < 0x90) || (c == 0xF4 && next > 0x8F))
+			return 0;
+	}
+	return len;
+}
+
 std::string json_convert_string(std::string value)
 {
 	std::string result;
@@ -347,70 +368,21 @@ std::string json_convert_string(std::string value)
 			}
 			else
 			{
-				result += c;
+				/* broadcasters send broken UTF-8, which no JSON parser takes */
+				const size_t len = utf8SequenceLength(value, i);
+				if (len == 0)
+					result += "\xEF\xBF\xBD";
+				else
+				{
+					result.append(value, i, len);
+					i += len - 1;
+				}
 			}
 			break;
 		}
 	}
 	return result;
 }
-
-#if 0
-std::string json_convert_string(std::string s) {
-	std::stringstream ss;
-	for (size_t i = 0; i < s.length(); ) {
-		unsigned char ch = unsigned(s[i]);
-		if(ch == 0x0d){
-			ss << "\\u000d";
-			i++;
-			continue;
-		}
-		if(ch == 0x0a){
-			ss << "\\u000a";
-			i++;
-			continue;
-		}
-
-		if(ch < '\x20' || ch == '\\' || ch == '"' || ch >= '\x80') {
-			unsigned long unicode = 0;
-			size_t todo = 0;
-			if (ch <= 0xBF) {
-			}
-			else if (ch <= 0xDF) {
-				unicode = ch & 0x1F;
-				todo = 1;
-			}
-			else if (ch <= 0xEF) {
-				unicode = ch & 0x0F;
-				todo = 2;
-			}
-			else if (ch <= 0xF7) {
-				unicode = ch & 0x07;
-				todo = 3;
-			}
-			for (size_t j = 0; j < todo; ++j){
-				++i;
-				unicode <<= 6;
-				unicode += unsigned(s[i]) & 0x3F;
-			}
-			if (unicode <= 0xFFFF)
-			{
-				ss << "\\u" << std::setfill('0') << std::setw(4) << std::hex << unicode;
-			}else
-			{
-				unicode -= 0x10000;
-				ss << "\\u" << std::setfill('0') << std::setw(4) << std::hex << ((unicode >> 10) + 0xD800);
-				ss << "\\u" << std::setfill('0') << std::setw(4) << std::hex << ((unicode & 0x3FF) + 0xDC00);
-			}
-		}
-		else {
-			ss << s[i];
-		}
-		++i;
-	}
-	return ss.str();
-}
-#endif // 0
 
 // Start file with the prepared argv in dir and collect its stdout.
 // argv and shargv are built by the caller so that the child only makes
