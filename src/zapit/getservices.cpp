@@ -1309,15 +1309,15 @@ bool CServiceManager::SaveCurrentServices(transponder_id_t tpid)
 
 	const char * footer = "";
 	if (CFrontend::isSat(tI->second.feparams.delsys)) {
-		sprintf(satstr, "\t<%s name=\"%s\" position=\"%hd\">\n", "sat", spos_it->second.name.c_str(), satellitePosition);
+		snprintf(satstr, sizeof(satstr), "\t<%s name=\"%s\" position=\"%hd\">\n", "sat", convert_UTF8_To_UTF8_XML(spos_it->second.name.c_str()).c_str(), satellitePosition);
 		footer = "</sat>";
 	}
 	else if (CFrontend::isCable(tI->second.feparams.delsys)) {
-		sprintf(satstr, "\t<%s name=\"%s\">\n", "cable", spos_it->second.name.c_str());
+		snprintf(satstr, sizeof(satstr), "\t<%s name=\"%s\">\n", "cable", convert_UTF8_To_UTF8_XML(spos_it->second.name.c_str()).c_str());
 		footer = "</cable>";
 	}
 	else if (CFrontend::isTerr(tI->second.feparams.delsys)) {
-		sprintf(satstr, "\t<%s name=\"%s\">\n", "terrestrial", spos_it->second.name.c_str());
+		snprintf(satstr, sizeof(satstr), "\t<%s name=\"%s\">\n", "terrestrial", convert_UTF8_To_UTF8_XML(spos_it->second.name.c_str()).c_str());
 		footer = "</terrestrial>";
 	}
 
