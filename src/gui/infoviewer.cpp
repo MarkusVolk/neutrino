@@ -1084,7 +1084,7 @@ bool CInfoViewer::showLivestreamInfo()
 		initLiveStreamInfo();
 
 		display_Info(_livestreamInfo1.c_str(), _livestreamInfo2.c_str(), false);
-		infoViewerBB->showBBButtons(true);
+		infoViewerBB->showBBButtons();
 
 		return true;
 	}
@@ -1180,7 +1180,7 @@ void CInfoViewer::loop(bool show_dot)
 				infoViewerBB->showIcon_16_9();
 				/* the HbbTV application comes a moment after the zap */
 				if (showButtonBar)
-					infoViewerBB->showBBButtons(true);
+					infoViewerBB->showBBButtons();
 				//infoViewerBB->paint_ca_icons(0);
 				infoViewerBB->showIcon_Resolution();
 			}
@@ -1540,7 +1540,7 @@ int CInfoViewer::handleMsg (const neutrino_msg_t msg, neutrino_msg_data_t data)
 			if (is_visible && showButtonBar) {
 				infoViewerBB->showIcon_DD();
 				showLivestreamInfo();
-				infoViewerBB->showBBButtons(true /*paintFooter*/); // in case button text has changed
+				infoViewerBB->showBBButtons(); // in case button text has changed
 			}
 			if (g_settings.radiotext_enable && g_Radiotext && !g_RemoteControl->current_PIDs.APIDs.empty() && ((CNeutrinoApp::getInstance()->getMode()) == NeutrinoModes::mode_radio))
 			{
@@ -1552,7 +1552,7 @@ int CInfoViewer::handleMsg (const neutrino_msg_t msg, neutrino_msg_data_t data)
 	} else if (msg == NeutrinoMessages::EVT_ZAP_GOT_SUBSERVICES) {
 		if ((*(t_channel_id *) data) == current_channel_id) {
 			if (is_visible && showButtonBar)
-				infoViewerBB->showBBButtons(true /*paintFooter*/); // in case button text has changed
+				infoViewerBB->showBBButtons(); // in case button text has changed
 		}
 		return messages_return::handled;
 	} else if (msg == NeutrinoMessages::EVT_ZAP_SUB_COMPLETE) {
@@ -2056,7 +2056,7 @@ void CInfoViewer::show_Data (bool calledFromEvent)
 		last_next_id = 0;
 
 	if (showButtonBar) {
-		infoViewerBB->showBBButtons(calledFromEvent);
+		infoViewerBB->showBBButtons();
 	}
 
 	if ((info_CurrentNext.flags & CSectionsdClient::epgflags::not_broadcast) ||
