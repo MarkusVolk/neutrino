@@ -586,7 +586,7 @@ int CTimerManager::modifyEvent(int peventID, unsigned char apids)
 		{
 			((CTimerEvent_Record*) (event))->eventInfo.apids = apids;
 			m_saveEvents=true;
-			res = eventID;
+			res = peventID;
 		}
 		else if(event->eventType == CTimerd::TIMER_ZAPTO)
 		{
@@ -658,8 +658,9 @@ int CTimerManager::adjustEvent(int peventID, time_t announceTime, time_t alarmTi
 			event->eventState = CTimerd::TIMERSTATE_PREANNOUNCE;
 		if(event->stopTime > 0)
 			event->stopTime = stopTime;
-		if ((event->stopTime > now) && (event->alarmTime < now))
-			event->eventState = CTimerd::TIMERSTATE_ISRUNNING;
+		/* it has begun already: the next round fires it, only that starts the recording */
+		if ((event->stopTime > now) && (event->alarmTime < now) && event->eventState != CTimerd::TIMERSTATE_ISRUNNING)
+			event->eventState = CTimerd::TIMERSTATE_PREANNOUNCE;
 		m_saveEvents=true;
 		res = peventID;
 		printf("after: EventID: %d - State %d\n",peventID,(int) event->eventState);
@@ -931,9 +932,9 @@ void CTimerManager::saveEventsToConfig()
 	config.setInt32 ("EXTRA_TIME_END", m_extraTimeEnd);
 	dprintf("setting EXTRA_TIME_END to %d\n",m_extraTimeEnd);
 	dprintf("now saving config to %s...\n",TIMERDCONFIGFILE);
-	config.saveConfig(TIMERDCONFIGFILE);
-	dprintf("config saved!\n");
-	m_saveEvents=false;
+	/* what could not be written is tried again */
+	m_saveEvents = !config.saveConfig(TIMERDCONFIGFILE);
+	dprintf("config %ssaved!\n", m_saveEvents ? "not " : "");
 
 	// Freigeben !!!
 	pthread_mutex_unlock(&tm_eventsMutex);
@@ -982,9 +983,10 @@ bool CTimerManager::shutdown()
 			event->eventState < CTimerd::TIMERSTATE_ISRUNNING)
 		{
 			// We wake up only for Records and Zaptos and Standby-ON
-			if (event->announceTime < nextAnnounceTime || nextAnnounceTime == 0)
+			time_t start = event->startTime();
+			if (start < nextAnnounceTime || nextAnnounceTime == 0)
 			{
-				nextAnnounceTime = event->announceTime;
+				nextAnnounceTime = start;
 				dprintf("shutdown: nextAnnounceTime %" PRId64 "\n", (int64_t)nextAnnounceTime);
 				if (event->eventType == CTimerd::TIMER_RECORD || standby_on_timer)
 					timer_is_rec = true;
@@ -1027,9 +1029,10 @@ void CTimerManager::shutdownOnWakeup(int currEventID)
 			event->eventID != currEventID)
 		{
 			// Bei anstehendem/laufendem RECORD oder ZAPTO Timer nicht runterfahren
-			if(event->announceTime < nextAnnounceTime || nextAnnounceTime==0)
+			time_t start = event->startTime();
+			if(start < nextAnnounceTime || nextAnnounceTime==0)
 			{
-				nextAnnounceTime=event->announceTime;
+				nextAnnounceTime=start;
 			}
 		}
 	}

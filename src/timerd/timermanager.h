@@ -57,6 +57,8 @@ class CTimerEvent
 	CTimerEvent( CTimerd::CTimerEventTypes evtype, time_t announcetime, time_t alarmtime, time_t stoptime, CTimerd::CTimerEventRepeat evrepeat = CTimerd::TIMERREPEAT_ONCE, uint32_t repeatcount = 1);
 	CTimerEvent( CTimerd::CTimerEventTypes evtype, CConfigFile *config, int iId);
 
+	/* when the box has to be up for it: at the announcement, without one at the start */
+	time_t startTime() const { return announceTime > 0 ? announceTime : alarmTime; }
 	void setState(CTimerd::CTimerEventStates newstate){previousState = eventState; eventState = newstate;};
 
 	static int remain_min(const time_t t) {return (t - time(NULL)) / 60;};
