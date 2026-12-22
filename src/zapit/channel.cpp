@@ -285,7 +285,6 @@ bool CZapitChannel::isHD()
 
 void CZapitChannel::addTTXSubtitle(const unsigned int pid, const std::string langCode, const unsigned char magazine_number, const unsigned char page_number, const bool impaired)
 {
-	CZapitTTXSub* oldSub = 0;
 	CZapitTTXSub* tmpSub = 0;
 	unsigned char mag_nr = magazine_number ? magazine_number : 8;
 
@@ -294,25 +293,19 @@ printf("[subtitle] TTXSub: PID=0x%04x, lang=%3.3s, page=%1X%02X\n", pid, langCod
 	for (subI=owned.channelSubs.begin(); subI!=owned.channelSubs.end();++subI){
 		if ((*subI)->thisSubType==CZapitAbsSub::TTX){
 			tmpSub=reinterpret_cast<CZapitTTXSub*>(*subI);
-			if (tmpSub->ISO639_language_code == langCode) {
-				oldSub = tmpSub;
-				if (tmpSub->pId==pid &&
-						tmpSub->teletext_magazine_number==mag_nr &&
-						tmpSub->teletext_page_number==page_number &&
-						tmpSub->hearingImpaired==impaired) {
-					return;
-				}
-				break;
+			/* a language may have several pages */
+			if (tmpSub->ISO639_language_code == langCode &&
+					tmpSub->pId==pid &&
+					tmpSub->teletext_magazine_number==mag_nr &&
+					tmpSub->teletext_page_number==page_number &&
+					tmpSub->hearingImpaired==impaired) {
+				return;
 			}
 		}
 	}
 
-	if (oldSub) {
-		tmpSub=oldSub;
-	} else {
-		tmpSub = new CZapitTTXSub();
-		owned.channelSubs.push_back(tmpSub);
-	}
+	tmpSub = new CZapitTTXSub();
+	owned.channelSubs.push_back(tmpSub);
 	tmpSub->pId=pid;
 	tmpSub->ISO639_language_code=langCode;
 	tmpSub->teletext_magazine_number=mag_nr;
