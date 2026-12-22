@@ -288,6 +288,18 @@ static int minRetries(CFrontend *fe)
 	return type == DISEQC_UNICABLE || type == DISEQC_UNICABLE2 ? 2 : 0;
 }
 
+/* a map is written beside its file, which stays whole when that fails */
+static void finishMap(FILE *f, const char *name)
+{
+	std::string tmp = std::string(name) + ".new";
+	bool ok = fflush(f) == 0 && fdatasync(fileno(f)) == 0;
+	ok = fclose(f) == 0 && ok;
+	if (ok && rename(tmp.c_str(), name) == 0)
+		return;
+	perror(name);
+	unlink(tmp.c_str());
+}
+
 void CZapit::LoadAudioMap()
 {
 	FILE *audio_config_file = fopen(AUDIO_CONFIG_FILE, "r");
@@ -297,12 +309,14 @@ void CZapit::LoadAudioMap()
 		return;
 	}
 	t_channel_id chan;
-	int apid = 0, subpid = 0, ttxpid = 0, ttxpage = 0;
-	int mode = 0;
-	int volume = 0;
 	char s[1000];
 	while (fgets(s, sizeof(s), audio_config_file)) {
-		sscanf(s, "%" SCNx64 " %d %d %d %d %d %d", &chan, &apid, &mode, &volume, &subpid, &ttxpid, &ttxpage);
+		int apid = 0, subpid = 0, ttxpid = 0, ttxpage = 0;
+		int mode = 0;
+		int volume = 0;
+		int n = sscanf(s, "%" SCNx64 " %d %d %d %d %d %d", &chan, &apid, &mode, &volume, &subpid, &ttxpid, &ttxpage);
+		if (n < 2)
+			continue;
 		audio_map[chan].apid = apid;
 		audio_map[chan].subpid = subpid;
 		audio_map[chan].mode = mode;
@@ -315,7 +329,7 @@ void CZapit::LoadAudioMap()
 
 void CZapit::SaveAudioMap()
 {
-	FILE *audio_config_file = fopen(AUDIO_CONFIG_FILE, "w");
+	FILE *audio_config_file = fopen(AUDIO_CONFIG_FILE ".new", "w");
 	if (!audio_config_file) {
 		perror(AUDIO_CONFIG_FILE);
 		return;
@@ -325,8 +339,7 @@ void CZapit::SaveAudioMap()
 			(int) audio_map_it->second.apid, (int) audio_map_it->second.mode, (int) audio_map_it->second.volume,
 			(int) audio_map_it->second.subpid, (int) audio_map_it->second.ttxpid, (int) audio_map_it->second.ttxpage);
 	}
-	fdatasync(fileno(audio_config_file));
-	fclose(audio_config_file);
+	finishMap(audio_config_file, AUDIO_CONFIG_FILE);
 }
 
 void CZapit::LoadVolumeMap()
@@ -352,7 +365,7 @@ void CZapit::LoadVolumeMap()
 void CZapit::SaveVolumeMap()
 {
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(vol_map_mutex);
-	FILE *volume_config_file = fopen(VOLUME_CONFIG_FILE, "w");
+	FILE *volume_config_file = fopen(VOLUME_CONFIG_FILE ".new", "w");
 	if (!volume_config_file) {
 		perror(VOLUME_CONFIG_FILE);
 		return;
@@ -360,8 +373,7 @@ void CZapit::SaveVolumeMap()
 	for (volume_map_iterator_t it = vol_map.begin(); it != vol_map.end(); ++it)
 		fprintf(volume_config_file, "%" PRIx64 " %d %d\n", (uint64_t) it->first, it->second.first, it->second.second);
 
-	fdatasync(fileno(volume_config_file));
-	fclose(volume_config_file);
+	finishMap(volume_config_file, VOLUME_CONFIG_FILE);
 }
 
 void CZapit::ClearVolumeMap()
