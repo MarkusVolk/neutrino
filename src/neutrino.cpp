@@ -5353,16 +5353,17 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 			std::string::size_type pos;
 
 			int buttons = CMsgBox::mbBack;
-			pos = text.find("&nobutton", 0);
-			if (pos != std::string::npos) {
+			/* both are at the end; the text may contain the same words */
+			pos = text.rfind("&nobutton");
+			if (pos != std::string::npos && pos + 9 == text.length()) {
 				text.erase(pos);
 				buttons = 0;
 			}
 
-			pos = text.find("&timeout=", 0);
+			pos = text.rfind("&timeout=");
 			if (pos != std::string::npos) {
 				std::string tmp = text.substr( pos+9, text.length()+1 );
-				text[pos] = '\0';
+				text.erase(pos);
 				timeout = atoi(tmp.c_str());
 			}
 

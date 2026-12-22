@@ -1224,8 +1224,8 @@ void ep_message(Call &c)
 		problem(c.out, 400, "out-of-range", "timeout is not between 0 and 3600 seconds");
 		return;
 	}
-	if (timeout > 0)
-		text += "&timeout=" + std::to_string((int) timeout);
+	/* always there, so that the text cannot bring its own; -1 is the default */
+	text += "&timeout=" + std::to_string(timeout > 0 ? (int) timeout : -1);
 	neutrino_api->EventServer->sendEvent(popup ? NeutrinoMessages::EVT_POPUP : NeutrinoMessages::EVT_EXTMSG,
 		CEventServer::INITID_HTTPD, (void *) text.c_str(), text.length() + 1);
 	send_empty(c.out, 202);

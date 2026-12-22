@@ -919,11 +919,8 @@ void CControlAPI::MessageCGI(CyhookHandler *hh)
 		return;
 	}
 
-	if (!(hh->ParamList["timeout"].empty()))
-	{
-		message += "&timeout=";
-		message += hh->ParamList["timeout"];
-	}
+	/* always there, so that the text cannot bring its own; -1 is the default */
+	message += "&timeout=" + to_string(hh->ParamList["timeout"].empty() ? -1 : atoi(hh->ParamList["timeout"].c_str()));
 	/* a message that says what the box does and offers nothing to answer */
 	if (hh->ParamList["nobutton"] == "1")
 		message += "&nobutton";
