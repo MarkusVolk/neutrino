@@ -177,7 +177,7 @@ bool CScanSettings::loadSettings(const char * const fileName)
 	terrestrial_TP_pli		= configfile.getString("terrestrial_TP_pli", "0");
 
 #if 1
-	if(sat_TP_fec == 4) sat_TP_fec = 5;
+	if(sat_TP_fec == 4 && sat_TP_delsys == DVB_S) sat_TP_fec = 5;
 #endif
 
 	fast_type = configfile.getInt32("fast_type", 2);
