@@ -442,8 +442,15 @@ void CControlAPI::TimerSendCGI(CyhookHandler *hh)
 			}
 			else if(!hh->ParamList["name"].empty())
 			{
-				NeutrinoAPI->SendAllTimers(NeutrinoAPI->GetRemoteBoxIP(decodeString(hh->ParamList["name"])),force);
-				hh->SendOk();
+				/* a name nobody has would delete the timers here without a box to take them */
+				std::string box = NeutrinoAPI->GetRemoteBoxIP(decodeString(hh->ParamList["name"]));
+				if (box.empty())
+					hh->SendError();
+				else
+				{
+					NeutrinoAPI->SendAllTimers(box, force);
+					hh->SendOk();
+				}
 			}
 			else
 				hh->SendError();
@@ -1240,7 +1247,14 @@ void CControlAPI::VolumeCGI(CyhookHandler *hh)
 		(NeutrinoAPI->Zapit->getMuteStatus()) ? hh->Write("1") :  hh->Write("0");
 	}
 	else if(!hh->ParamList["1"].empty()) { //set volume
-		char vol = atol( hh->ParamList["1"].c_str() );
+		char *end = NULL;
+		long level = strtol(hh->ParamList["1"].c_str(), &end, 10);
+		if (*end || level < 0 || level > 100)
+		{
+			hh->SendError();
+			return;
+		}
+		char vol = level;
 		NeutrinoAPI->EventServer->sendEvent(NeutrinoMessages::EVT_SET_VOLUME, CEventServer::INITID_HTTPD, (void *)&vol, sizeof(char));
 		hh->SendOk();
 	}
@@ -1921,7 +1935,8 @@ std::string CControlAPI::channelEPGformated(CyhookHandler *hh, int bouquetnr, t_
 		prog += hh->outPair("eventid_hex", string_printf("%llx", eventIterator->eventID), true);
 		prog += hh->outPair("start_sec", string_printf("%ld", eventIterator->startTime), true);
 		char zbuffer[25] = { 0 };
-		struct tm *mtime = localtime(&eventIterator->startTime);
+		struct tm tmbuf;
+		struct tm *mtime = localtime_r(&eventIterator->startTime, &tmbuf);
 		strftime(zbuffer, 20, "%H:%M", mtime);
 		prog += hh->outPair("start_t", std::string(zbuffer), true);
 		memset(zbuffer, 0, sizeof(zbuffer));
@@ -1929,7 +1944,7 @@ std::string CControlAPI::channelEPGformated(CyhookHandler *hh, int bouquetnr, t_
 		prog += hh->outPair("date", std::string(zbuffer), true);
 		prog += hh->outPair("stop_sec", string_printf("%ld", eventIterator->startTime + eventIterator->duration), true);
 		time_t _stoptime = eventIterator->startTime + eventIterator->duration;
-		mtime = localtime(&_stoptime);
+		mtime = localtime_r(&_stoptime, &tmbuf);
 		strftime(zbuffer, 20, "%H:%M", mtime);
 		prog += hh->outPair("stop_t", std::string(zbuffer), true);
 		prog += hh->outPair("duration_min", string_printf("%d", (int) (eventIterator->duration / 60)), true);
@@ -2041,6 +2056,8 @@ void CControlAPI::epgDetailList(CyhookHandler *hh)
 				res_channels += hh->outArrayItem("channel", channelEPGformated(hh, j + 1, channels[j], max, stoptime), j<csize-1);
 			}
 			if(all_bouquets) {
+				if (hh->outType == json)
+					res_channels = hh->outArray("channels", res_channels);
 				res_channels = hh->outPair("number", string_printf("%d", i + 1), true) +
 						hh->outPair("name", hh->outValue(bouquet), true) +
 						res_channels;
@@ -2049,12 +2066,11 @@ void CControlAPI::epgDetailList(CyhookHandler *hh)
 			else
 				result += res_channels;
 		}
+		result = hh->outArray("epglist", result);
 	}
 	else
 		// list one channel, no bouquetnr given
-		result = channelEPGformated(hh, 0, channel_id, max, stoptime);
-
-	result = hh->outObject("epglist", result);
+		result = hh->outObject("epglist", channelEPGformated(hh, 0, channel_id, max, stoptime));
 
 	hh->SendResult(result);
 }
@@ -2120,11 +2136,14 @@ void CControlAPI::SendFoundEvents(CyhookHandler *hh, bool xml_format)
 	*/
 
 	std::vector<t_channel_id> v;
-	int channel_nr = CNeutrinoApp::getInstance()->channelList->getSize(); //unique channelList TV or Radio
-	for (int channel = 0; channel < channel_nr; channel++)
 	{
-	    channel_id =  CNeutrinoApp::getInstance()->channelList->getChannelFromIndex(channel)->getChannelID();
-	    v.push_back(channel_id);
+		CServiceManager::ChannelGuard guard;
+		int channel_nr = CNeutrinoApp::getInstance()->channelList->getSize(); //unique channelList TV or Radio
+		for (int channel = 0; channel < channel_nr; channel++)
+		{
+			channel_id =  CNeutrinoApp::getInstance()->channelList->getChannelFromIndex(channel)->getChannelID();
+			v.push_back(channel_id);
+		}
 	}
 	std::map<t_channel_id, t_channel_id> ch_id_map;
 	std::vector<t_channel_id>::iterator it;
@@ -2167,7 +2186,6 @@ void CControlAPI::SendFoundEvents(CyhookHandler *hh, bool xml_format)
 	unsigned int u_azeit = ( azeit > -1)? azeit:0;
 	for (eventIterator = evtlist.begin(); eventIterator != evtlist.end(); ++eventIterator)
 	{
-		bool got_next = (eventIterator != (evtlist.end() - 1));
 		if (CEitManager::getInstance()->getEPGidShort(eventIterator->eventID, &epg))
 		{
 			if( (eventIterator->startTime+eventIterator->duration) < u_azeit)
@@ -2182,11 +2200,12 @@ void CControlAPI::SendFoundEvents(CyhookHandler *hh, bool xml_format)
 				epg_id = ch->getEpgID();
 			}
 
-			struct tm *tmStartZeit = localtime(&eventIterator->startTime);
+			struct tm tmStart;
+			struct tm *tmStartZeit = localtime_r(&eventIterator->startTime, &tmStart);
 			item.clear();
 			if (hh->outType == json || hh->outType == xml)
 			{
-				item += hh->outPair("channelname", NeutrinoAPI->GetServiceName(chan_id), true);
+				item += hh->outPair("channelname", hh->outValue(NeutrinoAPI->GetServiceName(chan_id)), true);
 				item += hh->outPair("epgtitle", hh->outValue(epg.title), true);
 				if (return_epginfo) {
 					item += hh->outPair("info1", hh->outValue(epg.info1), true);
@@ -2214,7 +2233,10 @@ void CControlAPI::SendFoundEvents(CyhookHandler *hh, bool xml_format)
 				item += hh->outPair("epg_id", string_printf(PRINTF_CHANNEL_ID_TYPE_NO_LEADING_ZEROS, epg_id), true);
 				item += hh->outPair("eventid", string_printf("%llu", eventIterator->eventID), false);
 
-				result += hh->outArrayItem("item", item, got_next);
+				/* the entries passed over leave no comma behind */
+				if (!result.empty())
+					result += hh->outNext();
+				result += hh->outArrayItem("item", item, false);
 			}
 			else // outType == plain
 			{
@@ -2806,7 +2828,7 @@ void CControlAPI::SendTimersPlain(CyhookHandler *hh)
 		case CTimerd::TIMER_RECORD:
 			if (!send_id)
 			{
-				strncpy(zAddData, NeutrinoAPI->GetServiceName(timer->channel_id).c_str(), 22);
+				strncpy(zAddData, utf8_truncate(NeutrinoAPI->GetServiceName(timer->channel_id), 22).c_str(), 22);
 				if (zAddData[0] == 0)
 					strcpy(zAddData, CServiceManager::getInstance()->IsChannelTVChannel(timer->channel_id) ?
 							"Unknown TV-Channel" : "Unknown Radio-Channel");
@@ -2983,8 +3005,8 @@ void CControlAPI::SendTimers(CyhookHandler *hh)
 #if 0
 		case CTimerd::TIMER_NEXTPROGRAM : {
 			timer_item += hh->outPair("channel_id", string_printf(PRINTF_CHANNEL_ID_TYPE_NO_LEADING_ZEROS, timer->channel_id), true);
-			timer_item += hh->outPair("channel_name", channel_name, true);
-			timer_item += hh->outPair("title", title, false);
+			timer_item += hh->outPair("channel_name", hh->outValue(channel_name), true);
+			timer_item += hh->outPair("title", hh->outValue(title), false);
 		}
 		break;
 #endif
@@ -2992,16 +3014,16 @@ void CControlAPI::SendTimers(CyhookHandler *hh)
 		case CTimerd::TIMER_ZAPTO : {
 			timer_item += hh->outNext();
 			timer_item += hh->outPair("channel_id", string_printf(PRINTF_CHANNEL_ID_TYPE_NO_LEADING_ZEROS, timer->channel_id), true);
-			timer_item += hh->outPair("channel_name", channel_name, true);
-			timer_item += hh->outPair("title", title, false);
+			timer_item += hh->outPair("channel_name", hh->outValue(channel_name), true);
+			timer_item += hh->outPair("title", hh->outValue(title), false);
 		}
 		break;
 
 		case CTimerd::TIMER_RECORD : {
 			timer_item += hh->outNext();
 			timer_item += hh->outPair("channel_id", string_printf(PRINTF_CHANNEL_ID_TYPE_NO_LEADING_ZEROS, timer->channel_id), true);
-			timer_item += hh->outPair("channel_name", channel_name, true);
-			timer_item += hh->outPair("title", title, true);
+			timer_item += hh->outPair("channel_name", hh->outValue(channel_name), true);
+			timer_item += hh->outPair("title", hh->outValue(title), true);
 
 			// audio
 			std::string audio = "";
@@ -3028,7 +3050,7 @@ void CControlAPI::SendTimers(CyhookHandler *hh)
 
 			timer_item += hh->outObject("audio", audio, true);
 
-			timer_item += hh->outPair("recording_dir", timer->recordingDir, true);
+			timer_item += hh->outPair("recording_dir", hh->outValue(timer->recordingDir), true);
 			timer_item += hh->outPair("epg_id", string_printf(PRINTF_CHANNEL_ID_TYPE_NO_LEADING_ZEROS, timer->epg_id), false);
 		}
 		break;
@@ -3041,15 +3063,15 @@ void CControlAPI::SendTimers(CyhookHandler *hh)
 
 		case CTimerd::TIMER_REMIND : {
 			std::string _message;
-			_message = std::string(timer->message).substr(0,20);
+			_message = utf8_truncate(timer->message, 20);
 			timer_item += hh->outNext();
-			timer_item += hh->outPair("message", _message, false);
+			timer_item += hh->outPair("message", hh->outValue(_message), false);
 		}
 		break;
 
 		case CTimerd::TIMER_EXEC_PLUGIN : {
 			timer_item += hh->outNext();
-			timer_item += hh->outPair("plugin", timer->pluginName, false);
+			timer_item += hh->outPair("plugin", hh->outValue(timer->pluginName), false);
 		}
 		break;
 
@@ -3184,6 +3206,15 @@ void CControlAPI::doNewTimer(CyhookHandler *hh)
 		type  = (CTimerd::CTimerEventTypes) atoi(hh->ParamList["type"].c_str());
 	else // default is: record
 		type = CTimerd::TIMER_RECORD;
+
+	/* the client needs the data of a type it knows; the others have none here */
+	if (type != CTimerd::TIMER_SHUTDOWN && type != CTimerd::TIMER_ZAPTO && type != CTimerd::TIMER_STANDBY &&
+		type != CTimerd::TIMER_RECORD && type != CTimerd::TIMER_REMIND && type != CTimerd::TIMER_SLEEPTIMER &&
+		type != CTimerd::TIMER_EXEC_PLUGIN)
+	{
+		hh->SendError();
+		return;
+	}
 
 	// repeat
 	if(!hh->ParamList["repcount"].empty())
@@ -3452,7 +3483,9 @@ void CControlAPI::changeBouquetCGI(CyhookHandler *hh)
 				&delta) > 0)
 		{
 			NeutrinoAPI->Zapit->addChannelToBouquet(selected - 1, channel_id);
-			bchannels += (delta + 1); // skip the separating ',', too
+			bchannels += delta;
+			if (*bchannels) // skip the separating ',', too
+				bchannels++;
 		}
 
 		NeutrinoAPI->Zapit->renumChannellist();

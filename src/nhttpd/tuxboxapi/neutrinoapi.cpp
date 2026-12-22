@@ -399,33 +399,33 @@ std::string CNeutrinoAPI::timerEventType2Str(CTimerd::CTimerEventTypes type)
 	std::string result;
 	switch (type) {
 	case CTimerd::TIMER_SHUTDOWN:
-		result = "{=L:timerlist.type.shutdown=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_SHUTDOWN);
 		break;
 #if 0
 	case CTimerd::TIMER_NEXTPROGRAM:
-		result = "{=L:timerlist.type.nextprogram=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_NEXTPROGRAM);
 		break;
 #endif
 	case CTimerd::TIMER_ZAPTO:
-		result = "{=L:timerlist.type.zapto=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_ZAPTO);
 		break;
 	case CTimerd::TIMER_STANDBY:
-		result = "{=L:timerlist.type.standby=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_STANDBY);
 		break;
 	case CTimerd::TIMER_RECORD:
-		result = "{=L:timerlist.type.record=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_RECORD);
 		break;
 	case CTimerd::TIMER_REMIND:
-		result = "{=L:timerlist.type.remind=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_REMIND);
 		break;
 	case CTimerd::TIMER_EXEC_PLUGIN:
-		result = "{=L:timerlist.type.execplugin=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_EXECPLUGIN);
 		break;
 	case CTimerd::TIMER_SLEEPTIMER:
-		result = "{=L:timerlist.type.sleeptimer=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_SLEEPTIMER);
 		break;
 	default:
-		result = "{=L:timerlist.type.unknown=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_UNKNOWN);
 		break;
 	}
 	return result;
@@ -438,49 +438,49 @@ std::string CNeutrinoAPI::timerEventRepeat2Str(CTimerd::CTimerEventRepeat rep)
 	std::string result;
 	switch (rep) {
 	case CTimerd::TIMERREPEAT_ONCE:
-		result = "{=L:timerlist.repeat.once=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_ONCE);
 		break;
 	case CTimerd::TIMERREPEAT_DAILY:
-		result = "{=L:timerlist.repeat.daily=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_DAILY);
 		break;
 	case CTimerd::TIMERREPEAT_WEEKLY:
-		result = "{=L:timerlist.repeat.weekly=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_WEEKLY);
 		break;
 	case CTimerd::TIMERREPEAT_BIWEEKLY:
-		result = "{=L:timerlist.repeat.biweekly=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_BIWEEKLY);
 		break;
 	case CTimerd::TIMERREPEAT_FOURWEEKLY:
-		result = "{=L:timerlist.repeat.fourweekly=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_FOURWEEKLY);
 		break;
 	case CTimerd::TIMERREPEAT_MONTHLY:
-		result = "{=L:timerlist.repeat.monthly=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_MONTHLY);
 		break;
 	case CTimerd::TIMERREPEAT_BYEVENTDESCRIPTION:
-		result = "{=L:timerlist.repeat.byeventdescription=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_BYEVENTDESCRIPTION);
 		break;
 	case CTimerd::TIMERREPEAT_WEEKDAYS:
-		result = "{=L:timerlist.repeat.weekdays=}";
+		result = g_Locale->getString(LOCALE_TIMERLIST_REPEAT_WEEKDAYS);
 		break;
 	default:
 		if (rep > CTimerd::TIMERREPEAT_WEEKDAYS)
 		{
 			if (rep & 0x0200)
-				result += "{=L:date.mo=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_MONDAY) + " ";
 			if (rep & 0x0400)
-				result += "{=L:date.tu=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_TUESDAY) + " ";
 			if (rep & 0x0800)
-				result += "{=L:date.we=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_WEDNESDAY) + " ";
 			if (rep & 0x1000)
-				result += "{=L:date.th=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_THURSDAY) + " ";
 			if (rep & 0x2000)
-				result += "{=L:date.fr=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_FRIDAY) + " ";
 			if (rep & 0x4000)
-				result += "{=L:date.sa=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_SATURDAY) + " ";
 			if (rep & 0x8000)
-				result += "{=L:date.su=} ";
+				result += g_Locale->getString(LOCALE_TIMERLIST_REPEAT_SUNDAY) + " ";
 		}
 		else
-			result = "{=L:timerlist.type.unknown=}";
+			result = g_Locale->getString(LOCALE_TIMERLIST_TYPE_UNKNOWN);
 	}
 	return result;
 }
@@ -492,14 +492,14 @@ std::string CNeutrinoAPI::getVideoAspectRatioAsString(void)
 	if (aspectRatio >= 0 && aspectRatio <= 4)
 		return videoformat_names[aspectRatio];
 	else
-		return "{=L:unknown=}";
+		return "unknown";
 }
 //-------------------------------------------------------------------------
 int CNeutrinoAPI::setVideoAspectRatioAsString(std::string newRatioString)
 {
 	OpenThreads::ScopedPointerLock<OpenThreads::Mutex> lock(pmutex);
 	int newRatioInt = -1;
-	for(int i=0;i<(int)sizeof(videoformat_names);i++)
+	for(int i=0;i<(int)(sizeof(videoformat_names)/sizeof(videoformat_names[0]));i++)
 		if( videoformat_names[i] == newRatioString){
 			newRatioInt = i;
 			break;
@@ -522,7 +522,7 @@ std::string CNeutrinoAPI::getVideoResolutionAsString(void)
 std::string CNeutrinoAPI::getVideoFramerateAsString(void)
 {
 	int xres = 0, yres = 0, framerate = 0;
-	std::string sframerate = "{=L:unknown=}";
+	std::string sframerate = "unknown";
 	videoDecoder->getPictureInfo(xres, yres, framerate);
 	switch (framerate)
 	{
