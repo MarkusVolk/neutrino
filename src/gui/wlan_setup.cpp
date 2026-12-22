@@ -258,15 +258,15 @@ void CWlanSetup::connectHidden()
 {
 	std::string ssid;
 	CKeyboardInput input(LOCALE_NETWORKMENU_SSID, &ssid, 32);
-	input.exec(this, "");
-	if (ssid.empty())
+	if (input.exec(this, "") != menu_return::RETURN_REPAINT || ssid.empty())
 		return;
 
 	/* empty for an open network */
 	std::string passphrase;
 	CKeyboardInput key_input(LOCALE_NETWORKMENU_PASSWORD, &passphrase, 63);
 	key_input.setMasked(true);
-	key_input.exec(this, "");
+	if (key_input.exec(this, "") != menu_return::RETURN_REPAINT)
+		return;
 	if (!passphrase.empty() && (passphrase.length() < 8 || passphrase.length() > 63))
 	{
 		CWlanClient::wipe(passphrase);

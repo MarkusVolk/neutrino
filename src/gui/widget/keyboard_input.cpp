@@ -136,7 +136,8 @@ CKeyboardInput::CKeyboardInput(const std::string &Name, std::string *Value, int 
 {
 	title = Name;
 	valueString = Value;
-	inputSize = Size;
+	maxSize = inputSize = cells = Size;
+	firstCell = 0;
 
 	iconfile = Icon ? Icon : NEUTRINO_ICON_EDIT;
 
@@ -192,7 +193,8 @@ void CKeyboardInput::init()
 	input_w = g_Font[SNeutrinoSettings::FONT_TYPE_MENU]->getRenderWidth("M") + INPUT_BORDER;	// hack font width + border
 	offset  = BORDER_OFFSET;
 	fheight = paintFooter(false);
-	iwidth = inputSize*input_w + 2*offset;
+	cells = maxSize;
+	iwidth = cells*input_w + 2*offset;
 
 	key_w = g_Font[SNeutrinoSettings::FONT_TYPE_MENU_TITLE]->getRenderWidth("M") + 20;
 	key_h = g_Font[SNeutrinoSettings::FONT_TYPE_MENU_TITLE]->getHeight() + 10;
@@ -201,10 +203,13 @@ void CKeyboardInput::init()
 	width = std::max(iwidth, kwidth);
 	width = std::min(width, (int) frameBuffer->getScreenWidth());
 
-	if (!inputSize || (iwidth > width)) { /* auto calc inputSize */
-		inputSize = (width - 2*offset) / input_w;
-		iwidth = inputSize*input_w + 2*offset;
+	if (!cells || (iwidth > width)) { /* as many as fit, a longer text scrolls */
+		cells = (width - 2*offset) / input_w;
+		iwidth = cells*input_w + 2*offset;
 	}
+	inputSize = maxSize ? maxSize : std::max(255, (int) valueString->length());
+	firstCell = 0;
+	selected = std::min(selected, inputSize - 1);
 	inputString = new CInputString(inputSize);
 
 	int tmp_w = g_Font[SNeutrinoSettings::FONT_TYPE_MENU_TITLE]->getRenderWidth(title);
@@ -440,7 +445,7 @@ void CKeyboardInput::keyLeftPressed()
 		if (selected > 0)
 			selected--;
 		else
-			selected = inputSize - 1;
+			selected = lastPos();
 
 		paintChar(old);
 		paintChar(selected);
@@ -458,7 +463,7 @@ void CKeyboardInput::keyRightPressed()
 		paintKey(srow, scol);
 	} else {
 		int old = selected;
-		if (selected < (inputSize - 1)) {
+		if (selected < lastPos()) {
 			selected++;
 		} else
 			selected = 0;
@@ -620,9 +625,7 @@ neutrino_msg_t CKeyboardInput::typedKey(const struct text_key &k)
 			int old = selected;
 			selected = 0;
 			if (k.keysym == XKB_KEY_End)
-				for (int i = 0; i < inputSize; i++)
-					if (inputString->at(i) != " ")
-						selected = (i + 1 < inputSize) ? i + 1 : i;
+				selected = std::min(textEnd(), inputSize - 1);
 			paintChar(old);
 			paintChar(selected);
 			return CRCInput::RC_nokey;
@@ -723,6 +726,7 @@ int CKeyboardInput::exec(CMenuTarget* parent, const std::string &)
 #endif
 
 	bool loop=true;
+	bool discard = false;
 	while (loop)
 	{
 		if (changed)
@@ -828,7 +832,7 @@ int CKeyboardInput::exec(CMenuTarget* parent, const std::string &)
 				continue;
 			}
 
-			*inputString = oldval;
+			discard = true;
 			loop = false;
 			res = menu_return::RETURN_EXIT_REPAINT;
 		}
@@ -857,7 +861,7 @@ int CKeyboardInput::exec(CMenuTarget* parent, const std::string &)
 	/* The string a screen edits here is often one the box is running on, and a
 	   request answered on another thread copies those, so it is published under
 	   the lock those reads take. */
-	setSettingsText(*valueString, inputString->getValue());
+	setSettingsText(*valueString, discard ? oldval : inputString->getValue());
 
 	delete inputString;
 	inputString = NULL;
@@ -924,32 +928,52 @@ void CKeyboardInput::paint()
 	}
 	key_y += offset;
 
-	for (int count = 0; count < inputSize; count++)
-		paintChar(count);
+	for (int count = 0; count < cells; count++)
+		paintChar(firstCell + count);
+	paintChar(selected);
 
 	paintFooter();
 }
 
 void CKeyboardInput::paintChar(int pos)
 {
-	if (pos < (int) inputString->length())
+	if (pos == selected && (pos < firstCell || pos >= firstCell + cells))
+	{
+		/* the cursor has left the field: the text moves */
+		firstCell = pos < firstCell ? pos : pos - cells + 1;
+		for (int i = firstCell; i < firstCell + cells; i++)
+			paintChar(i, inputString->at(i));
+	}
+	else if (pos >= firstCell && pos < firstCell + cells)
 		paintChar(pos, inputString->at(pos));
+}
+
+/* the place behind the last character, blanks at the end do not count */
+int CKeyboardInput::textEnd()
+{
+	int end = 0;
+	for (int i = 0; i < inputSize; i++)
+		if (inputString->at(i) != " " && !inputString->at(i).empty())
+			end = i + 1;
+	return end;
+}
+
+/* the last place the cursor goes to: the end of the field or of a text beyond it */
+int CKeyboardInput::lastPos()
+{
+	return std::min(inputSize, std::max(cells, textEnd() + 1)) - 1;
 }
 
 std::string CKeyboardInput::maskedString()
 {
 	/* a star for every cell up to the last character typed, spaces included:
 	   neither the length of the field nor the places of the spaces show */
-	size_t last = 0;
-	for (size_t i = 0; i < inputString->length(); i++)
-		if (inputString->at(i) != " " && !inputString->at(i).empty())
-			last = i + 1;
-	return std::string(last, '*');
+	return std::string(textEnd(), '*');
 }
 
 void CKeyboardInput::paintChar(int pos, std::string &c)
 {
-	int xpos = x + offset + (width-iwidth)/2 + pos* input_w;
+	int xpos = x + offset + (width-iwidth)/2 + (pos - firstCell)*input_w;
 	int ypos = y+ hheight+ offset;
 
 	fb_pixel_t color;

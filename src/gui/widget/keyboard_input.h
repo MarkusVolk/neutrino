@@ -88,7 +88,10 @@ class CKeyboardInput : public CMenuTarget,  public sigc::trackable, public CRemo
 		std::string  title;
 		std::string hintText_1, hintText_2;
 		std::string iconfile;
-		int          inputSize;
+		int          maxSize;   // as asked for, 0 for no limit of its own
+		int          inputSize; // characters the text can have
+		int          cells;     // and how many of them show
+		int          firstCell; // the character in the first cell
 		int          selected;
 		bool	     changed;
 		CChangeObserver * observ;
@@ -96,6 +99,8 @@ class CKeyboardInput : public CMenuTarget,  public sigc::trackable, public CRemo
 		bool masked;
 		fb_pixel_t *pixBuf;
 
+		int textEnd();
+		int lastPos();
 		std::string maskedString();
 		void keyDigiPressed(const neutrino_msg_t key);
 
