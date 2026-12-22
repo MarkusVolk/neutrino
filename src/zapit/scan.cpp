@@ -306,7 +306,9 @@ _repeat:
 
 		if(flags & SCAN_NIT) {
 			nit.Stop();
-			networkName = nit.GetNetworkName();
+			/* a transponder without a name must not take the one found before */
+			if(!nit.GetNetworkName().empty())
+				networkName = nit.GetNetworkName();
 			channel_number_map_t &lcn = nit.getLogicalMap();
 			nit_logical_map.insert(lcn.begin(), lcn.end());
 			channel_number_map_t &hdlcn = nit.getHDLogicalMap();
@@ -586,7 +588,7 @@ bool CServiceScan::ScanProviders()
 	for (scan_list_iterator_t spI = scanProviders.begin(); spI != scanProviders.end(); ++spI) {
 		t_satellite_position position = spI->first;
 		if(!SetFrontend(position))
-			break;
+			continue;
 
 		CleanAllMaps();
 
