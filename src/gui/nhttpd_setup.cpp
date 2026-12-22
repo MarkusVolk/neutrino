@@ -393,7 +393,7 @@ int CNhttpdPair::exec(CMenuTarget* parent, const std::string &)
 				break;
 			continue;
 		}
-		if (msg == CRCInput::RC_home || msg == CRCInput::RC_ok)
+		if (CNeutrinoApp::getInstance()->backKey(msg) || msg == CRCInput::RC_ok)
 			break;
 		if (msg > CRCInput::RC_MaxRC && CNeutrinoApp::getInstance()->handleMsg(msg, data) & messages_return::cancel_all)
 			break;

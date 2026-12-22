@@ -492,7 +492,7 @@ int CAssistant::exec(CMenuTarget *parent, const std::string &)
 		g_RCInput->getMsg(&msg, &data, 100);
 		if (msg == CRCInput::RC_timeout)
 			continue;
-		if (msg == CRCInput::RC_home)
+		if (CNeutrinoApp::getInstance()->backKey(msg))
 			break;
 		else if (msg == CRCInput::RC_red || msg == CRCInput::RC_ok)
 			ask();

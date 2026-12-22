@@ -132,10 +132,13 @@ void CVolume::setVolume(const neutrino_msg_t key)
 		{
 			bool sub_chan_keybind = g_settings.mode_left_right_key_tv == SNeutrinoSettings::VOLUME
 				&& g_RemoteControl && g_RemoteControl->subChannels.size() < 1;
-			if ((msg == (neutrino_msg_t) g_settings.key_volumeup || msg == (neutrino_msg_t) g_settings.key_volumedown) ||
+			/* + and - come here from handleMsg, also when the volume is on other keys */
+			bool up = msg == (neutrino_msg_t) g_settings.key_volumeup || msg == CRCInput::RC_plus;
+			bool down = msg == (neutrino_msg_t) g_settings.key_volumedown || msg == CRCInput::RC_minus;
+			if (up || down ||
 				(sub_chan_keybind && (msg == CRCInput::RC_right || msg == CRCInput::RC_left)))
 			{
-				int dir = (msg == (neutrino_msg_t) g_settings.key_volumeup || msg == CRCInput::RC_right) ? 1 : -1;
+				int dir = (up || msg == CRCInput::RC_right) ? 1 : -1;
 				if (my_system(2, VOLUME_SCRIPT, dir > 0 ? "up" : "down") == 0)
 				{
 					do_vol = false;
