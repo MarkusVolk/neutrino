@@ -472,8 +472,7 @@ bool CMovieInfo::addNewBookmark(MI_MOVIE_INFO * movie_info, MI_BOOKMARK & new_bo
 				loop = false;
 				movie_info->bookmarks.user[i].pos = new_bookmark.pos;
 				movie_info->bookmarks.user[i].length = new_bookmark.length;
-				//if(movie_info->bookmarks.user[i].name.empty())
-				if (movie_info->bookmarks.user[i].name.empty() ) {
+				if (new_bookmark.name.empty()) {
 					if (new_bookmark.length == 0)
 						movie_info->bookmarks.user[i].name = g_Locale->getText(LOCALE_MOVIEBROWSER_BOOK_NEW);
 					if (new_bookmark.length < 0)
