@@ -53,6 +53,7 @@
 
 #define RULES_FILE	CONFIGDIR "/series-timers.json"
 #define MAX_RULES	200
+#define NO_CLOCK	60	/* seconds until the next look while the clock is not set */
 #define LOOK_EVERY	3600	/* seconds; new EPG and a new rule look sooner */
 #define PLACEHOLDER_FROM	3	/* broadcasts with one long text */
 #define MAX_GENERIC	50
@@ -139,8 +140,12 @@ void load()
 	Json::CharReaderBuilder b;
 	Json::Value root;
 	std::string errs;
-	if (!Json::parseFromStream(b, in, &root, &errs) || !root.isObject() || !root["rules"].isArray())
+	if (!Json::parseFromStream(b, in, &root, &errs) || !root.isObject() || !root["rules"].isArray()) {
+		/* the next save would replace it */
+		printf("[series] %s cannot be read, kept as %s.broken\n", RULES_FILE, RULES_FILE);
+		rename(RULES_FILE, RULES_FILE ".broken");
 		return;
+	}
 	for (const Json::Value &v : root["rules"]) {
 		if (!v.isObject())
 			continue;
@@ -482,7 +487,7 @@ void run()
 	for (;;) {
 		while (std::chrono::steady_clock::now() < due)
 			wake.wait_until(g, due);
-		due = std::chrono::steady_clock::now() + std::chrono::seconds(LOOK_EVERY);
+		due = std::chrono::steady_clock::now() + std::chrono::seconds(timeset ? LOOK_EVERY : NO_CLOCK);
 		g.unlock();
 		{
 			std::lock_guard<std::mutex> one(looking);
