@@ -512,7 +512,7 @@ bool readEventsFromXMLTV(std::string &epgname, int &ev_count, bool delete_after)
 		double time_diff = difftime(current_time, start_time + duration);
 
 		// just loads events if they end is in the future
-		if (time_diff < 0)
+		if (duration > 0 && time_diff < 0)
 		{
 			std::string tchan = chan;
 			if (cache_epgid[tchan] != 0)
@@ -535,7 +535,8 @@ bool readEventsFromXMLTV(std::string &epgname, int &ev_count, bool delete_after)
 			tsid = GET_TRANSPORT_STREAM_ID_FROM_CHANNEL_ID(epgid);
 			sid  = GET_SERVICE_ID_FROM_CHANNEL_ID(epgid);
 
-			SIevent e(onid, tsid, sid, ev_count+0x8000);
+			/* from the start minute: the same id at every reading */
+			SIevent e(onid, tsid, sid, 0x8000 | ((start_time / 60) & 0x7fff));
 			e.table_id = 0x50;
 			e.times.insert(SItime(start_time, duration));
 			xmlNodePtr node;
