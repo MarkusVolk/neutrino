@@ -774,8 +774,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 				timer_rb.rbname = timer_rb.rbaddress;
 			k = "timer_remotebox_user_" + to_string(i);
 			timer_rb.user = configfile.getString(k, "");
-			k = "timer_remotebox_pass_" + to_string(i);
-			timer_rb.pass = configfile.getString(k, "");
+			loadSecret(configfile, "timer_remotebox_pass_" + to_string(i), timer_rb.pass);
 			k = "timer_remotebox_port_" + to_string(i);
 			timer_rb.port = configfile.getInt32(k, 80);
 
@@ -1186,7 +1185,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 #endif
 	setSettingsText(g_settings.softupdate_proxyserver, configfile.getString("softupdate_proxyserver", ""));
 	setSettingsText(g_settings.softupdate_proxyusername, configfile.getString("softupdate_proxyusername", ""));
-	setSettingsText(g_settings.softupdate_proxypassword, configfile.getString("softupdate_proxypassword", ""));
+	loadSecret(configfile, "softupdate_proxypassword", g_settings.softupdate_proxypassword);
 
 #ifdef ENABLE_ASSISTANT
 	g_settings.assistant_enabled = configfile.getInt32("assistant_enabled", 0);
@@ -1870,6 +1869,7 @@ void CNeutrinoApp::saveSetup(const char *fname)
 // 	configfile.setInt32("hdd_allow_set_recdir", g_settings.hdd_allow_set_recdir);
 
 	// timer
+	int timer_remotebox_oldcount = configfile.getInt32("timer_remotebox_ip_count", 0);
 	configfile.setInt32("timer_remotebox_ip_count", g_settings.timer_remotebox_ip.size());
 	int timer_remotebox_itemcount = 0;
 	for (std::vector<timer_remotebox_item>::iterator it = g_settings.timer_remotebox_ip.begin(); it != g_settings.timer_remotebox_ip.end(); ++it)
@@ -1882,12 +1882,14 @@ void CNeutrinoApp::saveSetup(const char *fname)
 		configfile.setString(k, it->rbname);
 		k = "timer_remotebox_user_" + to_string(timer_remotebox_itemcount);
 		configfile.setString(k, it->user);
-		k = "timer_remotebox_pass_" + to_string(timer_remotebox_itemcount);
-		configfile.setString(k, it->pass);
+		saveSecret(configfile, "timer_remotebox_pass_" + to_string(timer_remotebox_itemcount), it->pass);
 		k = "timer_remotebox_port_" + to_string(timer_remotebox_itemcount);
 		configfile.setInt32(k, it->port);
 		timer_remotebox_itemcount++;
 	}
+	/* a box that is gone leaves no password behind */
+	for (int i = timer_remotebox_itemcount; i < timer_remotebox_oldcount || configfile.hasKey("timer_remotebox_pass_" + to_string(i)); i++)
+		saveSecret(configfile, "timer_remotebox_pass_" + to_string(i), "");
 	configfile.setInt32("timer_followscreenings", g_settings.timer_followscreenings);
 
 	// misc
@@ -2149,7 +2151,7 @@ void CNeutrinoApp::saveSetup(const char *fname)
 	configfile.setInt32("softupdate_name_mode_backup", g_settings.softupdate_name_mode_backup);
 	configfile.setString("softupdate_proxyserver", g_settings.softupdate_proxyserver);
 	configfile.setString("softupdate_proxyusername", g_settings.softupdate_proxyusername);
-	configfile.setString("softupdate_proxypassword", g_settings.softupdate_proxypassword);
+	saveSecret(configfile, "softupdate_proxypassword", g_settings.softupdate_proxypassword);
 
 #ifdef ENABLE_ASSISTANT
 	configfile.setInt32("assistant_enabled", g_settings.assistant_enabled);
