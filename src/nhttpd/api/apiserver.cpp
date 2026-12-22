@@ -3477,7 +3477,8 @@ void ep_recording_delete(Call &c)
 		return;
 	}
 	unlink((base + ".xml").c_str());
-	unlink((base + ".jpg").c_str());
+	for (const char *ext : { ".jpg", ".png" })
+		unlink((base + ext).c_str());
 	send_empty(c.out, 204);
 }
 

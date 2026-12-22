@@ -442,12 +442,14 @@ bool recordings::rename(std::string &rel, const std::string &new_title, failure 
 			return fail(why, 409, "exists", "a recording of that name is there already");
 		if (::rename(path.c_str(), (base + ".ts").c_str()) != 0)
 			return fail(why, 500, "not-renamed", std::string("the recording could not be renamed: ") + strerror(errno));
-		::rename((old_base + ".jpg").c_str(), (base + ".jpg").c_str());
+		for (const char *ext : { ".jpg", ".png" })
+			::rename((old_base + ext).c_str(), (base + ext).c_str());
 	}
 	mi.file.Name = base + ".ts";
 	mi.epgTitle = title;
-	if (mi.tfile == old_base + ".jpg")
-		mi.tfile = base + ".jpg";
+	for (const char *ext : { ".jpg", ".png" })
+		if (mi.tfile == old_base + ext)
+			mi.tfile = base + ext;
 	if (!info.saveMovieInfo(mi))
 		return fail(why, 500, "not-saved", "the title could not be written");
 	if (base != old_base)
