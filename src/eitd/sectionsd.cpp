@@ -2846,15 +2846,14 @@ void CEitManager::getEventsServiceKey(t_channel_id serviceUniqueKey, CChannelEve
 
 	// service Found
 	readLockEvents();
-	int serviceIDfound = 0;
 	if (!search_text.empty())
 		std::transform(search_text.begin(), search_text.end(), search_text.begin(), tolower);
 
-	for (MySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey::iterator e = mySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey.begin(); e != mySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey.end(); ++e)
+	MySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey::iterator e = all_chann ?
+		mySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey.begin() : firstSIeventOfServiceUniqueKey(serviceUniqueKey64);
+	for (; e != mySIeventsOrderServiceUniqueKeyFirstStartTimeEventUniqueKey.end(); ++e)
 	{
 		if ((*e)->get_channel_id() == serviceUniqueKey64 || (all_chann)) {
-			serviceIDfound = 1;
-
 			bool copy = true;
 			if(search){
 				if ((search == 1 /*EventList::SEARCH_EPG_TITLE*/) || (search == 5 /*EventList::SEARCH_EPG_ALL*/))
@@ -2912,8 +2911,8 @@ void CEitManager::getEventsServiceKey(t_channel_id serviceUniqueKey, CChannelEve
 				}
 			} // if = serviceID
 		}
-		else if ( serviceIDfound )
-			break; // sind nach serviceID und startzeit sortiert -> nicht weiter suchen
+		else
+			break; // sorted by service and start time
 	}
 	unlockEvents();
 }
