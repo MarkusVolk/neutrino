@@ -911,8 +911,8 @@ void CRecordInstance::FillMovieInfo(CZapitChannel * channel, APIDList & apid_lis
 			epg_ok = CEitManager::getInstance()->getActualEPGServiceKey(channel->getEpgID(), &epgdata );
 
 			if(epg_ok && !epgTitle.empty()){
-				std::string tmp_title = epgdata.title;
-				if(epgTitle != tmp_title)
+				/* the timer carries the title cut to its length */
+				if(utf8_truncate(epgdata.title, EPG_TITLE_MAXLEN-1) != epgTitle)
 					epg_ok = false;
 			}
 		}
@@ -990,7 +990,8 @@ time_t CRecordInstance::RecordingEnd(time_t now)
 	if (g_settings.recording_epg_for_end) {
 		int pre=0, post=0;
 		CEPGData epgData;
-		if (CEitManager::getInstance()->getActualEPGServiceKey(channel_id, &epgData )) {
+		CZapitChannel * channel = CServiceManager::getInstance()->FindChannel(channel_id);
+		if (CEitManager::getInstance()->getActualEPGServiceKey(channel ? channel->getEpgID() : channel_id, &epgData )) {
 			g_Timerd->getRecordingSafety(pre, post);
 			if (epgData.epg_times.startzeit > 0)
 				record_end = epgData.epg_times.startzeit + epgData.epg_times.dauer + post;
@@ -1368,8 +1369,7 @@ bool CRecordManager::Shutdown()
 		shift = NULL;
 	}
 	for(nextmap_iterator_t it = nextmap.begin(); it != nextmap.end(); it++) {
-		/* Note: CTimerd::RecordingInfo is a class! => typecast to avoid destructor call */
-		delete[] (unsigned char *) (*it);
+		delete *it;
 	}
 	nextmap.clear();
 	durations.clear();
@@ -1505,8 +1505,7 @@ bool CRecordManager::Record(const t_channel_id channel_id, const char * dir, boo
 	if (CEitManager::getInstance()->getActualEPGServiceKey(channel->getEpgID(), &epgData )) {
 		eventinfo.epg_id = epgData.eventID;
 		eventinfo.epg_starttime = epgData.epg_times.startzeit;
-		strncpy(eventinfo.epgTitle, epgData.title.c_str(), EPG_TITLE_MAXLEN-1);
-		eventinfo.epgTitle[EPG_TITLE_MAXLEN-1]=0;
+		strcpy(eventinfo.epgTitle, utf8_truncate(epgData.title, EPG_TITLE_MAXLEN-1).c_str());
 	}
 	else {
 		eventinfo.epg_id = 0;
@@ -1542,9 +1541,8 @@ bool CRecordManager::Record(const CTimerd::RecordingInfo * const eventinfo, cons
 {
 	CRecordInstance * inst = NULL;
 	record_error_msg_t error_msg = RECORD_OK;
-	/* for now, empty eventinfo.recordingDir means this is direct record, FIXME better way ?
-	 * neutrino check if this channel_id already recording, may be not needed */
-	bool direct_record = timeshift || strlen(eventinfo->recordingDir) == 0;
+	/* a recording no timer started: there is nobody to wait for a tuner */
+	bool direct_record = timeshift || eventinfo->eventID == 0;
 
 	printf("%s channel_id %" PRIx64 " epg: %" PRIx64 ", apidmode 0x%X\n", __func__,
 	       eventinfo->channel_id, eventinfo->epg_id, eventinfo->apids);
@@ -1611,8 +1609,9 @@ bool CRecordManager::Record(const CTimerd::RecordingInfo * const eventinfo, cons
 		} else if(!direct_record) {
 			CTimerd::RecordingInfo * evt = new CTimerd::RecordingInfo(*eventinfo);
 			printf("%s add %" PRIx64 " : %s to pending\n", __func__, evt->channel_id, evt->epgTitle);
-			nextmap.push_back((CTimerd::RecordingInfo *)evt);
-		}
+			nextmap.push_back(evt);
+		} else
+			error_msg = RECORD_BUSY;
 	} else
 		error_msg = RECORD_BUSY;
 
@@ -1747,24 +1746,24 @@ void CRecordManager::StopAutoTimer()
 
 void CRecordManager::StartNextRecording()
 {
-	CTimerd::RecordingInfo * eventinfo = NULL;
-	printf("%s: pending count %d\n", __func__, (int)nextmap.size());
+	/* Record() puts one that finds no tuner back into the list */
+	nextmap_t pending;
+	mutex.lock();
+	pending.swap(nextmap);
+	mutex.unlock();
+	printf("%s: pending count %d\n", __func__, (int)pending.size());
 
-	for(nextmap_iterator_t it = nextmap.begin(); it != nextmap.end(); it++) {
-		eventinfo = *it;
-		CZapitChannel * channel = CServiceManager::getInstance()->FindChannel(eventinfo->channel_id);
-		if (channel && CFEManager::getInstance()->canTune(channel))
-		{
-			//MountDirectory(eventinfo->recordingDir);//FIXME in old neutrino startNextRecording commented
-			bool ret = Record(eventinfo);
-			if(ret) {
-				delete[] (unsigned char *) eventinfo;
-				it = nextmap.erase(it++);
-				if (it == nextmap.end())
-					break;
-			}
-		}
+	for(nextmap_iterator_t it = pending.begin(); it != pending.end();) {
+		CZapitChannel * channel = CServiceManager::getInstance()->FindChannel((*it)->channel_id);
+		if (channel && CFEManager::getInstance()->canTune(channel) && Record(*it)) {
+			delete *it;
+			it = pending.erase(it);
+		} else
+			++it;
 	}
+	mutex.lock();
+	nextmap.splice(nextmap.begin(), pending);
+	mutex.unlock();
 }
 
 /* a recording running for this channel id, or global if the id is 0;
@@ -1944,8 +1943,7 @@ bool CRecordManager::Stop(const CTimerd::RecordingStopInfo * recinfo)
 		for(nextmap_iterator_t it = nextmap.begin(); it != nextmap.end(); it++) {
 			if((*it)->eventID == recinfo->eventID) {
 				printf("%s: removing pending eventID %d channel_id %" PRIx64 "\n", __func__, recinfo->eventID, recinfo->channel_id);
-				/* Note: CTimerd::RecordingInfo is a class! => typecast to avoid destructor call */
-				delete[] (unsigned char *) (*it);
+				delete *it;
 				nextmap.erase(it);
 				ret = true;
 				break;
@@ -2477,8 +2475,11 @@ bool CRecordManager::CutBackNeutrino(const t_channel_id channel_id, CFrontend * 
 		}
 		CFEManager::getInstance()->Unlock();
 
-		if (frontend == NULL)
+		if (frontend == NULL) {
+			if (last_mode == NeutrinoModes::mode_standby)
+				g_RCInput->postMsg(NeutrinoMessages::CHANGEMODE, last_mode);
 			return false;
+		}
 
 		/* if allocateFE was successful, full zapTo_serviceID
 		 * needed, if record frontend same as live, and it does not carry the TP */
