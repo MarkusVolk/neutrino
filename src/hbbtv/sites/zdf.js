@@ -5,6 +5,9 @@
 (function () {
 	if (location.host != 'hbbtv.zdf.de' || window.top !== window)
 		return;
+	/* the bar the red key opens is another app, with nothing to name */
+	if (!location.pathname.indexOf('/zdfstart/'))
+		return;
 
 	var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.neutrino;
 	var LANE = 10;
