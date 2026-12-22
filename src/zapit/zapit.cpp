@@ -1546,7 +1546,10 @@ bool CZapit::StartScan(int scan_mode)
 {
 	PrepareScan();
 
-	CServiceScan::getInstance()->Start(CServiceScan::SCAN_PROVIDER, &scan_mode);
+	/* read by the scan thread, after this function has returned */
+	static int scan_flags;
+	scan_flags = scan_mode;
+	CServiceScan::getInstance()->Start(CServiceScan::SCAN_PROVIDER, &scan_flags);
 	return true;
 }
 
