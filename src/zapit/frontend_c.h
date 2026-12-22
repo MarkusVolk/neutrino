@@ -206,7 +206,7 @@ class CFrontend
 		void				setDiseqcRepeats(const uint8_t repeats)	{ config.diseqcRepeats = repeats; }
 		void				setDiseqcType(const diseqc_t type, bool force = false);
 		void				setTimeout(int timeout) { feTimeout = timeout; };
-		void				configUsals(double Latitude, double Longitude, int LaDirection, int LoDirection, bool _repeatUsals)
+		void				configUsals(double Latitude, double Longitude, int LaDirection, int LoDirection, int _repeatUsals)
 		{
 			gotoXXLatitude = Latitude;
 			gotoXXLongitude = Longitude;

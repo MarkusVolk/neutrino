@@ -1947,7 +1947,7 @@ void CFrontend::setInput(t_satellite_position satellitePosition, uint32_t freque
 		return;
 	}
 	/* unicable uses diseqc parameter for input selection */
-	config.uni_lnb = sit->second.diseqc;
+	config.uni_lnb = std::max<int>(0, sit->second.diseqc);
 
 	setLnbOffsets(sit->second.lnbOffsetLow, sit->second.lnbOffsetHigh, sit->second.lnbSwitch);
 	if (config.diseqcType == DISEQC_UNICABLE || config.diseqcType == DISEQC_UNICABLE2)
@@ -2361,9 +2361,9 @@ void CFrontend::sendDiseqcSmatvRemoteTuningCommand(const uint32_t frequency)
 		{0xe0, 0x71, 0x58, 0x00, 0x00, 0x00}, 6
 	};
 
-	cmd.msg[3] = (((frequency / 10000000) << 4) & 0xF0) | ((frequency / 1000000) & 0x0F);
-	cmd.msg[4] = (((frequency / 100000) << 4) & 0xF0) | ((frequency / 10000) & 0x0F);
-	cmd.msg[5] = (((frequency / 1000) << 4) & 0xF0) | ((frequency / 100) & 0x0F);
+	cmd.msg[3] = ((frequency / 10000000 % 10) << 4) | (frequency / 1000000 % 10);
+	cmd.msg[4] = ((frequency / 100000 % 10) << 4) | (frequency / 10000 % 10);
+	cmd.msg[5] = ((frequency / 1000 % 10) << 4) | (frequency / 100 % 10);
 
 	sendDiseqcCommand(&cmd, 15);
 }
@@ -2605,7 +2605,7 @@ double calcAzimuth(double SatLon, double SiteLat, double SiteLon, int Height_ove
 
 double calcDeclination(double SiteLat, double Azimuth, double Elevation)
 {
-	return Deg(ASIN(SIN(Radians(Elevation)) * SIN(Radians(SiteLat)) + COS(Radians(Elevation)) * COS(Radians(SiteLat)) + COS(Radians(Azimuth))));
+	return Deg(ASIN(SIN(Radians(Elevation)) * SIN(Radians(SiteLat)) + COS(Radians(Elevation)) * COS(Radians(SiteLat)) * COS(Radians(Azimuth))));
 }
 
 double calcSatHourangle(double Azimuth, double Elevation, double Declination, double Lat)

@@ -281,6 +281,13 @@ void CZapit::SaveSettings(bool write)
 	}
 }
 
+/* the tuners of a unicable line get in each other's way */
+static int minRetries(CFrontend *fe)
+{
+	int type = fe->getDiseqcType();
+	return type == DISEQC_UNICABLE || type == DISEQC_UNICABLE2 ? 2 : 0;
+}
+
 void CZapit::LoadAudioMap()
 {
 	FILE *audio_config_file = fopen(AUDIO_CONFIG_FILE, "r");
@@ -799,7 +806,7 @@ bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplay
 	srand(time(NULL));
 
 	/* retry tuning, at least twice when using unicable, TODO: EN50494 sect.8 specifies 4 retries... */
-	int retry = std::max(config.feRetries, (live_fe->getDiseqcType() == DISEQC_UNICABLE) * 2);
+	int retry = std::max(config.feRetries, minRetries(live_fe));
  again:
 	if(!TuneChannel(live_fe, newchannel, transponder_change)) {
 		if (retry < 1) {
@@ -1129,7 +1136,7 @@ bool CZapit::ZapForRecord(const t_channel_id channel_id)
 	 * recording runs: marking that one untuned took the transponder away
 	 * from the recording on it, and left this one tuned, so the retry tuned
 	 * nothing. */
-	int retry = std::max(config.feRetries, (frontend->getDiseqcType() == DISEQC_UNICABLE) * 2);
+	int retry = std::max(config.feRetries, minRetries(frontend));
  again:
 	if(!TuneChannel(frontend, newchannel, transponder_change))
 	{
