@@ -1188,7 +1188,7 @@ int CTimerList::show()
 			loop = false;
 		}
 #endif
-		else if (msg == CRCInput::RC_help || msg == CRCInput::RC_info)
+		else if (!timerlist.empty() && (msg == CRCInput::RC_help || msg == CRCInput::RC_info))
 		{
 			CTimerd::responseGetTimer *timer = &timerlist[selected];
 			if (timer != NULL)

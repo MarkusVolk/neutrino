@@ -402,6 +402,8 @@ int CChannelList::doChannelMenu(void)
 
 						if (g_settings.personalize[SNeutrinoSettings::P_MSER_BOUQUET_EDIT] == CPersonalizeGui::PERSONALIZE_MODE_PIN) {
 							unlocked = false;
+						} else if (empty && bouquet && bouquet->zapitBouquet && bouquet->zapitBouquet->bLocked) {
+							unlocked = false;
 						} else if (bouquet && bouquet->zapitBouquet && bouquet->zapitBouquet->bLocked) {
 							/* on locked bouquet, enough to check any channel */
 							unlocked = ((*chanlist)[selected]->last_unlocked_time + pl_z > time_monotonic());
@@ -811,7 +813,7 @@ int CChannelList::show()
 				}
 			}
 		}
-		else if (!empty && msg == CRCInput::RC_yellow) {
+		else if (msg == CRCInput::RC_yellow && !(empty && edit_state)) {
 			if (edit_state) {
 				beginMoveChannel();
 				paintItem(selected - liststart);
@@ -1547,7 +1549,7 @@ int CChannelList::numericZap(int key)
 			/* "backspace" */
 			if(pos > 0) {
 				pos--;
-				if(chn > 10)
+				if(chn >= 10)
 					chn /= 10;
 			}
 		}

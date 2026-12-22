@@ -1027,68 +1027,26 @@ int EpgPlus::exec(CChannelList *pchannelList, int selectedChannelIndex, CBouquet
 				this->createChannelEntries(selected);
 				this->paint();
 			}
-			if (msg == CRCInput::RC_yellow)
+			if (msg == CRCInput::RC_yellow || msg == CRCInput::RC_green)
 			{
-				if (!bouquetList->Bouquets.empty())
+				/* the next or previous bouquet with channels, around the end */
+				size_t count = bouquetList->Bouquets.size();
+				size_t step = msg == CRCInput::RC_yellow ? 1 : count - 1;
+				size_t nNext = count ? bouquetList->getActiveBouquetNumber() : 0;
+				bool found = false;
+				for (size_t i = 0; i < count && !found; i++)
 				{
-					bool found = true;
-					uint32_t nNext = (bouquetList->getActiveBouquetNumber() + 1) % bouquetList->Bouquets.size();
-					//printf("EpgPlus::exec current bouquet %d new %d\n", bouquetList->getActiveBouquetNumber(), nNext);
-					if (bouquetList->Bouquets[nNext]->channelList->isEmpty())
-					{
-						found = false;
-						nNext = nNext < bouquetList->Bouquets.size() - 1 ? nNext + 1 : 0;
-						for (uint32_t i = nNext; i < bouquetList->Bouquets.size(); i++)
-						{
-							if (!bouquetList->Bouquets[i]->channelList->isEmpty())
-							{
-								found = true;
-								nNext = i;
-								break;
-							}
-						}
-					}
-					//printf("EpgPlus::exec found %d new %d\n", found, nNext);
-					if (found)
-					{
-						pbouquetList->activateBouquet(nNext, false);
-						this->channelList = bouquetList->Bouquets[nNext]->channelList;
-						this->channelListStartIndex = int (channelList->getSelectedChannelIndex() / maxNumberOfDisplayableEntries) * maxNumberOfDisplayableEntries;
-						this->createChannelEntries(channelList->getSelectedChannelIndex());
-						this->header->paint(this->channelList->getName());
-						this->paint();
-					}
+					nNext = (nNext + step) % count;
+					found = !bouquetList->Bouquets[nNext]->channelList->isEmpty();
 				}
-			}
-			else if (msg == CRCInput::RC_green)
-			{
-				if (!bouquetList->Bouquets.empty())
+				if (found)
 				{
-					bool found = true;
-					int nNext = (bouquetList->getActiveBouquetNumber() + bouquetList->Bouquets.size() - 1) % bouquetList->Bouquets.size();
-					if (bouquetList->Bouquets[nNext]->channelList->isEmpty())
-					{
-						found = false;
-						nNext = nNext > 0 ? nNext - 1 : bouquetList->Bouquets.size() - 1;
-						for (int i = nNext; i > 0; i--)
-						{
-							if (!bouquetList->Bouquets[i]->channelList->isEmpty())
-							{
-								found = true;
-								nNext = i;
-								break;
-							}
-						}
-					}
-					if (found)
-					{
-						pbouquetList->activateBouquet(nNext, false);
-						this->channelList = bouquetList->Bouquets[nNext]->channelList;
-						this->channelListStartIndex = int (channelList->getSelectedChannelIndex() / maxNumberOfDisplayableEntries) * maxNumberOfDisplayableEntries;
-						this->createChannelEntries(channelList->getSelectedChannelIndex());
-						this->header->paint(this->channelList->getName());
-						this->paint();
-					}
+					pbouquetList->activateBouquet(nNext, false);
+					this->channelList = bouquetList->Bouquets[nNext]->channelList;
+					this->channelListStartIndex = int (channelList->getSelectedChannelIndex() / maxNumberOfDisplayableEntries) * maxNumberOfDisplayableEntries;
+					this->createChannelEntries(channelList->getSelectedChannelIndex());
+					this->header->paint(this->channelList->getName());
+					this->paint();
 				}
 			}
 			else if (msg == CRCInput::RC_ok)
