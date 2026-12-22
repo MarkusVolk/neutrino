@@ -633,12 +633,12 @@ void CServiceManager::FindTransponder(xmlNodePtr search)
 
 		if (delivery_name == "cable") {
 			const char *name = xmlGetAttribute(search, "name");
-			satellitePosition = GetSatellitePosition(name);
+			satellitePosition = GetSatellitePosition(name ? name : "");
 			delsys = ALL_CABLE;
 		}
 		else if (delivery_name == "terrestrial") {
 			const char *name = xmlGetAttribute(search, "name");
-			satellitePosition = GetSatellitePosition(name);
+			satellitePosition = GetSatellitePosition(name ? name : "");
 			delsys = ALL_TERR;
 		}
 		else if (delivery_name == "sat") {
@@ -652,7 +652,7 @@ void CServiceManager::FindTransponder(xmlNodePtr search)
 #if 0
 		//t_satellite_position satellitePosition = xmlGetSignedNumericAttribute(search, "position", 10);
 		const char * name = xmlGetAttribute(search, "name");
-		t_satellite_position satellitePosition = GetSatellitePosition(name);
+		t_satellite_position satellitePosition = GetSatellitePosition(name ? name : "");
 #endif
 		INFO("going to parse dvb-%c provider %s", xmlGetName(search)[0], xmlGetAttribute(search, "name"));
 		ParseTransponders(xmlChildrenNode(search), satellitePosition, delsys);
@@ -1007,12 +1007,12 @@ bool CServiceManager::LoadServices(bool only_current, void (*forget_borrowed)())
 				position = xmlGetSignedNumericAttribute(search, "position", 10);
 				InitSatPosition(position, name, false, ALL_SAT);
 			} else if (delivery_name == "terrestrial") {
-				position = GetSatellitePosition(name);
+				position = GetSatellitePosition(name ? name : "");
 				if (!position)
 					position = fake_t_pos++;
 				InitSatPosition(position, name, false, ALL_TERR);
 			} else if (delivery_name == "cable") {
-				position = GetSatellitePosition(name);
+				position = GetSatellitePosition(name ? name : "");
 				if (!position)
 					position = fake_c_pos++;
 				InitSatPosition(position, name, false, ALL_CABLE);
@@ -1067,16 +1067,16 @@ do_current:
 
 void CServiceManager::CopyFile(const char * from, const char * to)
 {
+	/* the old file stays until the new one is complete */
+	std::string tmp = std::string(to) + ".tmp";
 	std::ifstream in(from, std::ios::in | std::ios::binary);
-	if(in.good()){
-		std::ofstream out(to, std::ios::out | std::ios::binary);
-		if(out.good()){
-			out << in.rdbuf();
-			out.close();
-		}
-		in.close();
+	std::ofstream out(tmp.c_str(), std::ios::out | std::ios::binary);
+	out << in.rdbuf();
+	out.close();
+	if (!in.is_open() || !out.good() || rename(tmp.c_str(), to) != 0) {
+		printf("[getservices] %s could not be written\n", to);
+		unlink(tmp.c_str());
 	}
-	// sync();
 }
 
 void CServiceManager::WriteSatHeader(FILE * fd, sat_config_t &config)
@@ -1093,11 +1093,11 @@ void CServiceManager::WriteSatHeader(FILE * fd, sat_config_t &config)
 
 	if (CFrontend::isSat(config.delsys))
 		fprintf(fd, "\t<sat name=\"%s\" position=\"%hd\" diseqc=\"%hd\" uncommited=\"%hd\">\n",
-				config.name.c_str(), config.position, config.diseqc, config.uncommited);
+				convert_UTF8_To_UTF8_XML(config.name.c_str()).c_str(), config.position, config.diseqc, config.uncommited);
 	else
 		fprintf(fd, "\t<%s name=\"%s\" position=\"%hd\">\n",
 			delivery_name.c_str(),
-			config.name.c_str(), config.position);
+			convert_UTF8_To_UTF8_XML(config.name.c_str()).c_str(), config.position);
 }
 
 void CServiceManager::SaveServices(bool tocopy, bool if_changed, bool no_deleted)
@@ -1174,7 +1174,12 @@ void CServiceManager::SaveServices(bool tocopy, bool if_changed, bool no_deleted
 		}
 	}
 	fprintf(fd, "</zapit>\n");
-	fclose(fd);
+	bool failed = ferror(fd);
+	if (fclose(fd) != 0 || failed) {
+		perror(SERVICES_TMP);
+		unlink(SERVICES_TMP);
+		return;
+	}
 	if(tocopy) {
 		CopyFile((char *) SERVICES_TMP, (char *) SERVICES_XML);
 		unlink(SERVICES_TMP);

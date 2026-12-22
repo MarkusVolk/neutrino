@@ -641,10 +641,10 @@ void CBouquetManager::parseBouquetsXml(const char *fname, bool bUser)
 				GET_ATTR(channel_node, "on", SCANF_ORIGINAL_NETWORK_ID_TYPE, original_network_id);
 				GET_ATTR(channel_node, "s", SCANF_SATELLITE_POSITION_TYPE, satellitePosition);
 				GET_ATTR(channel_node, "t", SCANF_TRANSPORT_STREAM_ID_TYPE, transport_stream_id);
-				GET_ATTR(channel_node, "frq", SCANF_SATELLITE_POSITION_TYPE, freq);
+				/* in kHz it does not fit into freq */
+				unsigned long frq = xmlGetNumericAttribute(channel_node, "frq", 10);
+				freq = frq > 20000 ? frq / 1000 : frq;
 				bool clock = xmlGetNumericAttribute(channel_node, "l", 10);
-				if(freq > 20000)
-					freq = freq/1000;
 
 				CZapitChannel* chan;
 				t_channel_id chid = create_channel_id64(service_id, original_network_id, transport_stream_id,
@@ -1579,7 +1579,6 @@ void CBouquetManager::loadWebchannels(int mode)
 			else if (m3u)
 			{
 				std::ifstream infile;
-				char cLine[1024];
 				std::string epg_url = "";
 				std::string title = "";
 				std::string prefix = "";
@@ -1594,11 +1593,11 @@ void CBouquetManager::loadWebchannels(int mode)
 
 				while (infile.good())
 				{
-					infile.getline(cLine, sizeof(cLine));
+					std::string strLine;
+					std::getline(infile, strLine);
 					// remove CR
-					if(cLine[0] && cLine[strlen(cLine) - 1] == '\r')
-						cLine[strlen(cLine) - 1] = 0;
-					std::string strLine = cLine;
+					if (!strLine.empty() && strLine[strLine.size() - 1] == '\r')
+						strLine.erase(strLine.size() - 1);
 
 					if (strLine.empty())
 						continue;
@@ -1662,7 +1661,8 @@ void CBouquetManager::loadWebchannels(int mode)
 					}
 					else if (strLine[0] != '#')
 					{
-						char *url = NULL;
+						const char *cLine = strLine.c_str();
+						const char *url = NULL;
 						if ((url = strstr(cLine, "http://")) || (url = strstr(cLine, "https://")) || (url = strstr(cLine, "rtmp://")) || (url = strstr(cLine, "rtsp://")) || (url = strstr(cLine, "rtp://")) || (url = strstr(cLine, "mmsh://")) )
 						{
 							if (url != NULL)
@@ -1786,6 +1786,7 @@ void CBouquetManager::loadWebchannels(int mode)
 							url = url2;
 							free(url2);
 							t_channel_id tmpchid = (((t_channel_id)i3) << 32) | (((t_channel_id)i4) << 16) | (t_channel_id)i2;
+							epg_id = 0;
 							CZapitChannel * tmp_channel = CServiceManager::getInstance()->FindChannel48(tmpchid);
 							if (tmp_channel)
 							{

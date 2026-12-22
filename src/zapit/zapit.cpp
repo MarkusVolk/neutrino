@@ -3497,7 +3497,7 @@ void CZapitSdtMonitor::run()
 			if(!sdt.Parse(transport_stream_id, original_network_id)) {
 				continue;
 			}
-			sdt_tp.insert(std::pair <transponder_id_t, time_t> (tpid, time_monotonic()));
+			sdt_tp[tpid] = time_monotonic();
 
 			bool updated = CServiceManager::getInstance()->SaveCurrentServices(tpid);
 			/* A service that was marked as removed and is back under

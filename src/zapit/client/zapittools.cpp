@@ -28,6 +28,9 @@ namespace ZapitTools {
 	{
 		std::string r;
 
+		if (!s)
+			return r;
+
 		while ((*s) != 0)
 		{
 			if (((*s) & 0xf0) == 0xf0)      /* skip (can't be encoded in Latin1) */
