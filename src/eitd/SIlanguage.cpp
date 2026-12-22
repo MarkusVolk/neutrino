@@ -148,7 +148,9 @@ bool SIlanguage::loadLanguages()
 	std::vector<std::string> tmpLang;
 
 	if (!(file >> word)) goto error;
-	if (word == "FIRST_FIRST") {
+	if (word == "ALL") {
+		tmpMode = CSectionsdClient::ALL;
+	} else if (word == "FIRST_FIRST") {
 		tmpMode = CSectionsdClient::FIRST_FIRST;
 	} else if (word == "FIRST_ALL") {
 		tmpMode = CSectionsdClient::FIRST_ALL;

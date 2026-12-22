@@ -616,7 +616,7 @@ t_channel_id getepgid(std::string epg_name)
 			if (tvg_id.empty())
 				continue;
 
-			std::size_t found = tvg_id.find("#"+epg_name);
+			std::size_t found = tvg_id.find("#"+epg_name+"=");
 			if (found != std::string::npos)
 			{
 				if (match_found)
@@ -962,6 +962,7 @@ void writeEventsToFile(const char *epgdir)
 	/* every file is written under a temporary name and the old save stays
 	   whole until the new one is: a save cut short keeps the old EPG */
 	std::set<std::string> written;
+	bool complete = false;
 
 	tmpname  = (std::string)epgdir + "/index.tmp";
 
@@ -982,7 +983,11 @@ void writeEventsToFile(const char *epgdir)
 		if ( (onid != (*e)->original_network_id) || (tsid != (*e)->transport_stream_id) || (sid != (*e)->service_id) ) {
 			if (eventfile != NULL) {
 				write_epgxml_footer(eventfile);
-				fclose(eventfile);
+				bool ok = !ferror(eventfile);
+				ok = fclose(eventfile) == 0 && ok;
+				eventfile = NULL;
+				if (!ok)
+					goto _done;
 			}
 			onid = (*e)->original_network_id;
 			tsid = (*e)->transport_stream_id;
@@ -998,14 +1003,27 @@ void writeEventsToFile(const char *epgdir)
 		}
 		(*e)->saveXML(eventfile);
 	}
+	complete = true;
 	if (eventfile != NULL) {
 		write_epgxml_footer(eventfile);
-		fclose(eventfile);
+		complete = !ferror(eventfile);
+		complete = fclose(eventfile) == 0 && complete;
 	}
 _done:
 	unlockEvents();
 	write_indexxml_footer(indexfile);
-	fclose(indexfile);
+	if (ferror(indexfile))
+		complete = false;
+	if (fclose(indexfile) != 0)
+		complete = false;
+
+	if (!complete) {
+		debug(DEBUG_ERROR, "EPG not saved, no space left? The old one stays");
+		for (std::set<std::string>::iterator it = written.begin(); it != written.end(); ++it)
+			unlink(((std::string)epgdir + "/" + *it + ".tmp").c_str());
+		unlink(tmpname.c_str());
+		return;
+	}
 
 	for (std::set<std::string>::iterator it = written.begin(); it != written.end(); ++it) {
 		filename = (std::string)epgdir + "/" + *it;
