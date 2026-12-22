@@ -450,7 +450,7 @@ int CPictureViewerGui::show()
 					CViewList::iterator p = playlist.begin()+selected;
 					playlist.erase(p);
 					if (selected >= playlist.size())
-						selected = playlist.size()-1;
+						selected = playlist.empty() ? 0 : playlist.size()-1;
 					update = true;
 				}
 			}
@@ -920,7 +920,7 @@ void CPictureViewerGui::deletePicFile(unsigned int index, bool mode)
 		if(mode)
 			selected = selected-1;
 		if (selected >= playlist.size())
-			selected = playlist.size()-1;
+			selected = playlist.empty() ? 0 : playlist.size()-1;
 	}
 }
 

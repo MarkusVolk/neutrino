@@ -741,11 +741,17 @@ int CAudioPlayerGui::show()
 
 					delete InetRadioInputChanger;
 
+					/* left with Back: the list stays */
+					if (select < 0)
+					{
+						update = true;
+						continue;
+					}
+
 					if (!m_playlist.empty())
 						clearPlaylist();
 
-					if (select >= 0)
-						old_select = select;
+					old_select = select;
 					switch (select)
 					{
 						case 0:
@@ -1443,7 +1449,8 @@ bool CAudioPlayerGui::openFilebrowser(void)
 				if (fd)
 				{
 					char buf[512];
-					unsigned int len = fread(buf, sizeof(char), 512, fd);
+					unsigned int len = fread(buf, sizeof(char), sizeof(buf) - 1, fd);
+					buf[len] = 0;
 					fclose(fd);
 
 					if (len && (strstr(buf, ".m3u") || strstr(buf, ".pls")))
@@ -1468,7 +1475,7 @@ bool CAudioPlayerGui::openFilebrowser(void)
 				while (infile.good())
 				{
 					infile.getline(cLine, 255);
-					int duration;
+					int duration = 0;
 					sscanf(cLine, "#EXTINF:%d,%[^\n]\n", &duration, name);
 					if (strlen(cLine) > 0 && cLine[0]!='#')
 					{
@@ -1476,6 +1483,8 @@ bool CAudioPlayerGui::openFilebrowser(void)
 						if (cLine[strlen(cLine)-1]=='\r')
 							cLine[strlen(cLine)-1]=0;
 						char *url = strstr(cLine, "http://");
+						if (url == NULL)
+							url = strstr(cLine, "https://");
 						if (url != NULL)
 						{
 							if (strstr(url, ".m3u") || strstr(url, ".pls"))
@@ -2891,7 +2900,9 @@ void CAudioPlayerGui::savePlaylist()
 			bool overwrite = askToOverwriteFile(name);
 			if (!overwrite)
 				return;
-			filename = name;
+			absPlaylistDir = file->getPath();
+			filename = file->getFileName();
+			filename.erase(filename.rfind('.'));
 		}
 		else if (file->getType() == CFile::FILE_DIR)
 		{

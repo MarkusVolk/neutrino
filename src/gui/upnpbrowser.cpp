@@ -586,6 +586,8 @@ void CUpnpBrowserGui::selectDevice()
 		else if (msg == CRCInput::RC_blue)
 		{
 			m_devices.clear();
+			m_selecteddevice = 0;
+			m_deviceliststart = 0;
 			if (!discoverDevices())
 				return;
 			refresh = true;
@@ -679,12 +681,15 @@ void CUpnpBrowserGui::playnext(void)
 			}
 			else
 			{
+				/* nothing to play in it, on to the next */
+				m_playid++;
 				delete entries;
 				entries = NULL;
 			}
 		}
 		else
 		{
+			m_playid++;
 			if (entries)
 			{
 				delete entries;
