@@ -37,6 +37,7 @@
 
 #include <global.h>
 #include <gui/widget/msgbox.h>
+#include <system/helpers.h>
 #include <system/llm_client.h>
 #include <system/main_call.h>
 
@@ -363,7 +364,7 @@ static const char *proxy_headers[] =
  * scheme and without a slash at the end */
 static std::string public_url()
 {
-	std::string pub = g_settings.assistant_box_server_url;
+	std::string pub = settingsText(g_settings.assistant_box_server_url);
 	size_t b = pub.find_first_not_of(" \t");
 	pub = b == std::string::npos ? "" : pub.substr(b, pub.find_last_not_of(" \t") - b + 1);
 	while (!pub.empty() && pub[pub.size() - 1] == '/')
@@ -406,7 +407,7 @@ bool mcp_oauth::viaPublicAddress(CyhookHandler *hh)
 std::string mcp_oauth::baseUrl(CyhookHandler *hh)
 {
 	if (!viaPublicAddress(hh))
-		return "http://" + hh->HeaderList["Host"];
+		return (hh->UrlData["scheme"] == "https" ? "https://" : "http://") + hh->HeaderList["Host"];
 	std::string pub = public_url();
 	if (!pub.empty())
 		return pub;
@@ -571,7 +572,7 @@ static void do_register(CyhookHandler *hh)
 		}
 		cl.redirects.push_back(uri);
 	}
-	cl.name = json_text(req, "client_name").substr(0, 64);
+	cl.name = utf8_truncate(json_text(req, "client_name"), 64);
 	for (size_t i = 0; i < cl.name.size(); i++)
 		if ((unsigned char) cl.name[i] < ' ' || cl.name[i] == 0x7f)
 			cl.name[i] = ' ';

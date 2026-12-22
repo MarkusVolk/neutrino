@@ -2504,11 +2504,11 @@ Json::Value mcp_state(Call &c)
 #ifdef ENABLE_ASSISTANT
 	v["available"] = true;
 	v["enabled"] = g_settings.assistant_box_server != 0;
-	const std::string &t = g_settings.assistant_box_server_token;
+	const std::string t = settingsText(g_settings.assistant_box_server_token);
 	v["token"] = t.size() > 8 ? t.substr(0, 4) + "\u2026" + t.substr(t.size() - 4) : std::string(t.empty() ? "" : "\u2026");
 	CStringList::const_iterator host = c.in.headers.find("Host");
 	v["address"] = host == c.in.headers.end() ? "" : std::string(c.in.secure ? "https://" : "http://") + host->second + "/mcp";
-	v["public_url"] = g_settings.assistant_box_server_url;
+	v["public_url"] = settingsText(g_settings.assistant_box_server_url);
 	v["clients"] = Json::Value(Json::arrayValue);
 	std::vector<mcp_oauth::Client> list = mcp_oauth::client_list();
 	for (size_t i = 0; i < list.size(); i++) {
@@ -3392,6 +3392,11 @@ void ep_recording_file(Call &c)
 	long long from, to = -1;
 	if (it == c.in.headers.end() || sscanf(it->second.c_str(), "bytes=%lld-%lld", &from, &to) < 1)
 		return;
+	/* "-N" asks for the last N bytes */
+	if (from < 0 && it->second.compare(0, 7, "bytes=-") == 0) {
+		from = size + from > 0 ? size + from : 0;
+		to = -1;
+	}
 	if (from < 0 || from >= size) {
 		close(c.out.fd);
 		c.out.fd = -1;

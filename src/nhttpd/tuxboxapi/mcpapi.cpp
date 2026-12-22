@@ -95,7 +95,7 @@ THandleStatus CMcpAPI::Hook_PrepareResponse(CyhookHandler *hh)
 
 bool CMcpAPI::enabled(std::string &token)
 {
-	token = g_settings.assistant_box_server_token;
+	token = settingsText(g_settings.assistant_box_server_token);
 	return g_settings.assistant_box_server;
 }
 
