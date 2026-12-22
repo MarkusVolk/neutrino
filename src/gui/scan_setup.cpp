@@ -2041,7 +2041,7 @@ printf("[neutrino] CScanSetup::%s: logical numbers %d\n", __FUNCTION__, scansett
 		if (fe_config.force_mode == CFEManager::FE_FMODE_CABLE)
 			fe_config.powered = 0;
 		if (tsp)
-			tsp->setActive(fe_config.force_mode != CFEManager::FE_FMODE_CABLE || fe_config.force_mode != CFEManager::FE_FMODE_SAT);
+			tsp->setActive(fe_config.force_mode != CFEManager::FE_FMODE_CABLE && fe_config.force_mode != CFEManager::FE_FMODE_SAT);
 
 		ret = true;
 	}

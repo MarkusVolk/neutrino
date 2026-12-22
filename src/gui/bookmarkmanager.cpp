@@ -135,9 +135,10 @@ void CBookmarkManager::readBookmarkFile()
 		if (bookmarkcount > MAXBOOKMARKS)
 			bookmarkcount = MAXBOOKMARKS;
 
-		while (bookmarkcount-- > 0)
+		/* in the order they were written */
+		for (unsigned int i = 0; i < bookmarkcount; i++)
 		{
-			std::string bookmarkstring = "bookmark" + to_string(bookmarkcount) + ".";
+			std::string bookmarkstring = "bookmark" + to_string(i) + ".";
 			std::string bookmarkname = bookmarkfile.getString(bookmarkstring + "name", "");
 			std::string bookmarkurl = bookmarkfile.getString(bookmarkstring + "url", "");
 			std::string bookmarktime = bookmarkfile.getString(bookmarkstring + "time", "");

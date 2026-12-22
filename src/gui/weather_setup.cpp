@@ -94,7 +94,8 @@ int CWeatherSetup::showWeatherSetup()
 	CMenuWidget *ms_oservices = new CMenuWidget(LOCALE_MISCSETTINGS_HEAD, NEUTRINO_ICON_SETTINGS, width, MN_WIDGET_ID_MISCSETUP_ONLINESERVICES);
 	ms_oservices->addIntroItems(LOCALE_MISCSETTINGS_ONLINESERVICES);
 
-	weather_onoff = new CMenuOptionChooser(LOCALE_WEATHER_ENABLED, &g_settings.weather_enabled, OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, CApiKey::check_weather_api_key());
+	COnOffNotifier onoff_notifier;
+	weather_onoff = new CMenuOptionChooser(LOCALE_WEATHER_ENABLED, &g_settings.weather_enabled, OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, CApiKey::check_weather_api_key(), &onoff_notifier);
 	weather_onoff->setHint(NEUTRINO_ICON_HINT_SETTINGS, LOCALE_MENU_HINT_WEATHER_ENABLED);
 	ms_oservices->addItem(weather_onoff);
 
@@ -116,10 +117,12 @@ int CWeatherSetup::showWeatherSetup()
 	CMenuForwarder *mf_wl = new CMenuForwarder(LOCALE_WEATHER_LOCATION, g_settings.weather_enabled, city_shown, this, "select_location");
 	mf_wl->setHint(NEUTRINO_ICON_HINT_SETTINGS, LOCALE_MENU_HINT_WEATHER_LOCATION);
 	ms_oservices->addItem(mf_wl);
+	onoff_notifier.addItem(mf_wl);
 
 	CMenuForwarder *mf_zip = new CMenuForwarder(LOCALE_WEATHER_POSTALCODE, g_settings.weather_enabled, g_settings.weather_postalcode, this, "find_location");
 	mf_zip->setHint(NEUTRINO_ICON_HINT_SETTINGS, LOCALE_MENU_HINT_WEATHER_POSTALCODE);
 	ms_oservices->addItem(mf_zip);
+	onoff_notifier.addItem(mf_zip);
 
 	int res = ms_oservices->exec(NULL, "");
 	selected = ms_oservices->getSelected();
@@ -243,6 +246,11 @@ void CWeatherSetup::loadLocations(std::string filename)
 			const char *city = xmlGetAttribute(l1, "city");
 			const char *latitude = xmlGetAttribute(l1, "latitude");
 			const char *longitude = xmlGetAttribute(l1, "longitude");
+			if (!country || !city || !latitude || !longitude)
+			{
+				l1 = xmlNextNode(l1);
+				continue;
+			}
 			weather_loc loc;
 			loc.country = strdup(country);
 			loc.city = strdup(city);

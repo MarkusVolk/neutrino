@@ -254,6 +254,8 @@ int CThemes::Show()
 	}
 
 	int res = themes.exec(NULL, "");
+	/* it is bound to the menu that ends here */
+	OnAfterSelectTheme.clear();
 
 	const std::string clean_name = sanitizeThemeName(file_name);
 	if (!clean_name.empty()) {
@@ -300,11 +302,9 @@ void CThemes::saveFile(const char *themename)
 {
 	setTheme(theme_cfg);
 
-	if (theme_cfg.getModifiedFlag()){
-		printf("[neutrino theme] save theme into %s\n", themename);
-		if (!theme_cfg.saveConfig(themename))
-			printf("[neutrino theme] %s write error\n", themename);
-	}
+	printf("[neutrino theme] save theme into %s\n", themename);
+	if (!theme_cfg.saveConfig(themename))
+		printf("[neutrino theme] %s write error\n", themename);
 }
 
 bool CThemes::applyDefaultTheme()

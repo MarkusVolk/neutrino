@@ -957,10 +957,14 @@ std::string CMenuWidget::remoteSpeakFocus()
  * the same name first, else the one name that contains the text */
 int CMenuWidget::remoteFind(const std::string &what, std::string &error)
 {
+	if (what.empty()) {
+		error = "name the entry or give its number";
+		return -1;
+	}
 	int found = -1;
 	char *end = NULL;
 	long number = strtol(what.c_str(), &end, 10);
-	if (!what.empty() && end && !*end) {
+	if (end && !*end) {
 		if (number >= 1 && number <= (long)items.size())
 			found = number - 1;
 	} else {
@@ -972,7 +976,7 @@ int CMenuWidget::remoteFind(const std::string &what, std::string &error)
 			std::string name = lower_text(items[i]->getName());
 			if (name == want)
 				found = i;
-			else if (!want.empty() && name.find(want) != std::string::npos) {
+			else if (name.find(want) != std::string::npos) {
 				partial = i;
 				partials++;
 			}

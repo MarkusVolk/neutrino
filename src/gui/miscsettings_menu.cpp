@@ -826,6 +826,8 @@ bool CMiscMenue::changeNotify(const neutrino_locale_t OptionName, void */*data*/
 			g_settings.epg_read = true;
 		epg_save_standby->setActive(g_settings.epg_save);
 		epg_save_frequently->setActive(g_settings.epg_save);
+		epg_read_frequently->setActive(g_settings.epg_read);
+		epg_read_now->setActive(g_settings.epg_read);
 		epg_dir->setActive(g_settings.epg_save || g_settings.epg_read);
 
 		CNeutrinoApp::getInstance()->SendSectionsdConfig();

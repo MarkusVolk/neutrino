@@ -1354,7 +1354,7 @@ void CStreamInfo2::paintCASystem(int xpos, int ypos, bool fake)
 		if (fgets(buf, sizeof(buf), f) != NULL)
 		{
 			int i = 0;
-			while (buf[i] != '0')
+			while (buf[i] && buf[i] != '0')
 				i++;
 			sscanf(&buf[i], "%X", &acaid);
 		}

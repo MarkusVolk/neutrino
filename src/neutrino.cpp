@@ -5766,8 +5766,7 @@ void CNeutrinoApp::ExitRun(int exit_code, bool ask)
 
 			proc_put("/proc/stb/fp/rtc", t);
 
-			struct tm *gt = gmtime(&t);
-			int offset = (lt->tm_hour - gt->tm_hour) * 3600;
+			int offset = lt->tm_gmtoff;
 			printf("rtc_offset  : %d\n", offset);
 
 			proc_put("/proc/stb/fp/rtc_offset", offset);
@@ -6945,7 +6944,10 @@ void CNeutrinoApp::loadKeys(const char *fname)
 	{
 		tconfig = new CConfigFile(',');
 		if (!tconfig->loadConfig(fname))
+		{
+			delete tconfig;
 			return;
+		}
 	}
 	else
 		tconfig = &configfile;

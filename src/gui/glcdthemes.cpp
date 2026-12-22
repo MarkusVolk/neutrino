@@ -209,6 +209,8 @@ int CGLCDThemes::Show()
 	}
 
 	int res = themes.exec(NULL, "");
+	/* it is bound to the menu that ends here */
+	OnAfterSelectTheme.clear();
 
 	if (!file_name.empty()) {
 		saveFile(((std::string)THEMESDIR_VAR + "/oled/" + file_name + FILE_SUFFIX).c_str());

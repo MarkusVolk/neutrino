@@ -778,7 +778,8 @@ void CPersonalizeGui::SaveAndExit()
 		else
 		{
 			if (ShowMsg(LOCALE_PERSONALIZE_HEAD, g_Locale->getText(LOCALE_MESSAGEBOX_DISCARD), CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo, NEUTRINO_ICON_QUESTION) == CMsgBox::mbrYes)
-				exec(NULL, "restore");
+				for (uint i = 0; i < v_int_settings.size(); i++)
+					*v_int_settings[i].p_val = v_int_settings[i].old_val;
 		}
 	}
 }

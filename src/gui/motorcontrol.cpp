@@ -480,11 +480,11 @@ void CMotorControl::paintMenu()
 	else
 		paintLine(xpos2, ypos, width2, g_Locale->getText(LOCALE_MOTORCONTROL_INSTALL_MENU));
 
-	paintLine(xpos1, &ypos, width1, "(1/right)");
+	paintLine(xpos1, &ypos, width1, "(1/left)");
 	paintLine(xpos2, ypos, width2, g_Locale->getText(LOCALE_MOTORCONTROL_STEP_WEST));
 	paintLine(xpos1, &ypos, width1, "(2/red)");
 	paintLine(xpos2, ypos, width2, g_Locale->getText(LOCALE_MOTORCONTROL_HALT));
-	paintLine(xpos1, &ypos, width1, "(3/left)");
+	paintLine(xpos1, &ypos, width1, "(3/right)");
 	paintLine(xpos2, ypos, width2, g_Locale->getText(LOCALE_MOTORCONTROL_STEP_EAST));
 
 	if (installerMenue)
