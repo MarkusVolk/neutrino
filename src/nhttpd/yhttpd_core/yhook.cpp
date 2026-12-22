@@ -383,7 +383,7 @@ std::string CyhookHandler::BuildHeader(bool cache) {
 			result
 					+= string_printf(
 							"302 : Object moved.<br/>If you dont get redirected click <a href=\"%s\">here</a></body></html>\n",
-							NewURL.c_str());
+							convert_UTF8_To_UTF8_XML(NewURL.c_str()).c_str());
 			break;
 
 		default:
