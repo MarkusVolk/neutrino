@@ -205,7 +205,10 @@ static bool redirect_allowed(const std::string &uri)
 	if (!starts_with(uri, "http://"))
 		return false;
 	std::string host = host_of(uri);
-	host = host.substr(0, host.rfind(':') == std::string::npos || host[0] == '[' ? host.size() : host.rfind(':'));
+	/* without the port; an IPv6 address has colons of its own */
+	size_t end = !host.empty() && host[0] == '[' ? host.find(']') + 1 : host.rfind(':');
+	if (end != std::string::npos && end > 0 && (end == host.size() || host[end] == ':'))
+		host.erase(end);
 	return host == "localhost" || host == "127.0.0.1" || host == "[::1]";
 }
 
