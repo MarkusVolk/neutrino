@@ -68,14 +68,10 @@ bool CConfigFile::loadConfig(const char *const filename, char _delimiter)
 			if (configFile.fail())
 				break;
 
+			/* a '#' in a value belongs to it: saveConfig writes it as it is */
 			std::string::size_type i = s.find(_delimiter);
 			if (i != std::string::npos)
-			{
-				std::string::size_type j = s.find('#');
-				if (j == std::string::npos)
-					j = s.length();
-				configData[s.substr(0, i)] = s.substr(i + 1, j - (i + 1));
-			}
+				configData[s.substr(0, i)] = s.substr(i + 1);
 		}
 		configFile.close();
 		return true;

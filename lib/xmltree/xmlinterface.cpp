@@ -338,8 +338,8 @@ xmlDocPtr parseXmlFile(const char * filename, bool,const char* encoding)
 		const pugi::xml_parse_result result = tree_parser->load_buffer_inplace_own(buffer,gzsize, pugi::parse_default, enc);
 		if (result.status != 0 /*pugi::xml_parse_status::status_ok*/)
 			{
+				/* the document owns the buffer now */
 				printf("Error: Loading %s (%d)\n", filename, result.status);
-				free( buffer);
 				delete tree_parser;
 				return NULL;
 			}
