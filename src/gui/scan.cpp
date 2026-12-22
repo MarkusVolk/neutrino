@@ -278,8 +278,7 @@ int CScanTs::exec(CMenuTarget* /*parent*/, const std::string & actionKey)
 			scan_flags |= CServiceScan::SCAN_NIT;
 	}
 
-	if (CFrontend::isCable(delsys))
-		CServiceScan::getInstance()->SetCableNID(scansettings.cable_nid);
+	CServiceScan::getInstance()->SetCableNID(CFrontend::isCable(delsys) ? scansettings.cable_nid : 0);
 
 	CZapitClient::commandSetScanSatelliteList sat;
 	memset(&sat, 0, sizeof(sat)); // valgrind
