@@ -20,6 +20,7 @@
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #ifdef HAVE_CONFIG_H
+#include <set>
 #include <config.h>
 #endif
 
@@ -512,10 +513,15 @@ bool CRecordInstance::Stop(bool remove_event)
 	struct stat test;
 	snprintf(buf,sizeof(buf), "%s.xml", filename);
 	if(stat(buf, &test) == 0){
+		MI_MOVIE_INFO known = *recMovieInfo;
 		recMovieInfo->clear();
 		snprintf(buf,sizeof(buf), "%s.ts", filename);
 		recMovieInfo->file.Name = buf;
-		cMovieInfo->loadMovieInfo(recMovieInfo);//restore user bookmark
+		/* restore user bookmark; a file cut off by a full disk knows less than we do */
+		if (!cMovieInfo->loadMovieInfo(recMovieInfo)
+		    || (recMovieInfo->channelName.empty() && !known.channelName.empty())
+		    || recMovieInfo->audioPids.size() < known.audioPids.size())
+			*recMovieInfo = known;
 	}
 	bool breaks = false;
 	if (eit) {
@@ -1082,6 +1088,20 @@ bool CRecordInstance::KeepTimeshift(bool from_start)
 	return true;
 }
 
+/* base, numbered when a recording has that name already; empty when there is none left */
+static std::string freeName(const std::string &base)
+{
+	std::string name = base;
+	for (unsigned int i = 2; access((name + ".ts").c_str(), F_OK) == 0; i++) {
+		if (i == 1000)
+			return "";
+		char number[16];
+		snprintf(number, sizeof(number), "_%03u", i);
+		name = base + number;
+	}
+	return name;
+}
+
 /* What the last run left in the timeshift directory: a timeshift goes, a
  * recording kept under a timeshift's name gets the name it was to have. */
 void CRecordManager::CleanTimeshiftDirectory()
@@ -1095,6 +1115,7 @@ void CRecordManager::CleanTimeshiftDirectory()
 	closedir(d);
 
 	const std::string note = KEEP_NOTE;
+	std::set<std::string> kept;
 	for (size_t i = 0; i < names.size(); i++) {
 		if (names[i].size() <= note.size() || names[i].compare(names[i].size() - note.size(), note.size(), note))
 			continue;
@@ -1106,14 +1127,23 @@ void CRecordManager::CleanTimeshiftDirectory()
 				to[strcspn(to, "\n")] = 0;
 			fclose(f);
 		}
-		if (*to && rename((from + ".ts").c_str(), (std::string(to) + ".ts").c_str()) == 0) {
-			rename((from + ".xml").c_str(), (std::string(to) + ".xml").c_str());
-			printf("%s: %s.ts was a recording, now %s.ts\n", __func__, from.c_str(), to);
+		if (*to && access((from + ".ts").c_str(), F_OK) == 0) {
+			std::string free = freeName(to);
+			if (free.empty() || rename((from + ".ts").c_str(), (free + ".ts").c_str()) != 0) {
+				/* its drive may be missing: it stays, with the note, for the next start */
+				printf("%s: %s.ts stays, cannot become %s.ts: %m\n", __func__, from.c_str(), to);
+				kept.insert(from);
+				continue;
+			}
+			rename((from + ".xml").c_str(), (free + ".xml").c_str());
+			printf("%s: %s.ts was a recording, now %s.ts\n", __func__, from.c_str(), free.c_str());
 		}
 		unlink((from + note).c_str());
 	}
 	for (size_t i = 0; i < names.size(); i++) {
 		const std::string &name = names[i];
+		if (kept.count(TimeshiftDirectory + "/" + name.substr(0, name.rfind('.'))))
+			continue;
 		if ((name.size() > 8 && name.compare(name.size() - 8, 8, "_temp.ts") == 0) ||
 		    (name.size() > 9 && name.compare(name.size() - 9, 9, "_temp.xml") == 0))
 			remove((TimeshiftDirectory + "/" + name).c_str());
@@ -1124,7 +1154,8 @@ void CRecordInstance::RemoveTimeshiftName()
 {
 	if (!final_name.empty()) {
 		std::string from = filename;
-		if (rename((from + ".ts").c_str(), (final_name + ".ts").c_str()) == 0) {
+		final_name = freeName(final_name);
+		if (!final_name.empty() && rename((from + ".ts").c_str(), (final_name + ".ts").c_str()) == 0) {
 			rename((from + ".xml").c_str(), (final_name + ".xml").c_str());
 			unlink((from + KEEP_NOTE).c_str());
 			snprintf(filename, sizeof(filename), "%s", final_name.c_str());
@@ -1181,7 +1212,8 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 		pos++;
 		filename[pos] = '\0';
 	}
-	pos = strlen(filename);
+	const size_t dir_end = strlen(filename);
+	pos = dir_end;
 
 	ext_channel_name = channel->getName();
 
@@ -1191,26 +1223,27 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 		cstrncpy(&(filename[pos]), UTF8_TO_FILESYSTEM_ENCODING(ext_channel_name.c_str()), FILENAMEBUFFERSIZE - pos);
 		ZapitTools::replace_char(&filename[pos]);
 
+		/* without a directory of the channel the template, which has the channel, makes the whole name */
 		if (!autoshift && g_settings.recording_save_in_channeldir) {
 			struct stat statInfo;
 			int res = stat(filename,&statInfo);
 			if (res == -1) {
 				if (errno == ENOENT) {
 					res = safe_mkdir(filename);
-					if (res == 0)
+					if (res == 0) {
 						strncat(filename,"/",FILENAMEBUFFERSIZE - strlen(filename) -1);
-					else
+						pos = strlen(filename);
+					} else
 						perror("[vcrcontrol] mkdir");
 				} else
 					perror("[vcrcontrol] stat");
-			} else
+			} else {
 				// directory exists
 				strncat(filename,"/",FILENAMEBUFFERSIZE - strlen(filename)-1);
-		} else
-			strncat(filename, "_",FILENAMEBUFFERSIZE - strlen(filename)-1);
+				pos = strlen(filename);
+			}
+		}
 	}
-
-	pos = strlen(filename) - ((!autoshift && g_settings.recording_save_in_channeldir) ? 0 : (ext_channel_name.length() /*remove last "_"*/ +1));
 
 	std::string ext_file_name = g_settings.recording_filename_template;
 	MakeExtFileName(channel, ext_file_name);
@@ -1218,7 +1251,8 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 
 	/* a file of that name belongs to another recording: number this one */
 	const size_t len = strlen(filename);
-	for (unsigned int i = 2; i < 1000 && access((std::string(filename) + ".ts").c_str(), F_OK) == 0; i++) {
+	const std::string ext = autoshift ? "_temp.ts" : ".ts";
+	for (unsigned int i = 2; i < 1000 && access((filename + ext).c_str(), F_OK) == 0; i++) {
 		char number[16];
 		snprintf(number, sizeof(number), "_%03u", i);
 		if (len + strlen(number) >= FILENAMEBUFFERSIZE)
@@ -1226,7 +1260,7 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 		strcpy(filename + len, number);
 	}
 	/* under a name that is taken it would overwrite the one that has it */
-	if (access((std::string(filename) + ".ts").c_str(), F_OK) == 0) {
+	if (access((filename + ext).c_str(), F_OK) == 0) {
 		printf("CRecordInstance::%s: no free name beside %s.ts, not recording\n", __func__, filename);
 		return RECORD_FAILURE;
 	}
