@@ -1072,6 +1072,8 @@ void CHbbtv::run(const CAitApp &ait_app, t_channel_id id, const std::string &cha
 		::close(display[1]);
 		display[0] = display[1] = -1;
 	}
+	/* the browser needs a lot of it */
+	trimMemory();
 	/* what else the channel signals: an application may start another
 	   by its number, dvb://current.ait/<organisation>.<application> */
 	std::string others;
