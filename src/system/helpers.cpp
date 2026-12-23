@@ -47,6 +47,9 @@
 #include <algorithm>
 #include <thread>
 #include <mntent.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <fstream>
 #include <linux/hdreg.h>
 #include <sys/socket.h>
@@ -2844,4 +2847,11 @@ std::string GetSpecialName(std::string name)
 		str_replace(rt[i].search, rt[i].replace, name);
 
 	return name;
+}
+
+void trimMemory()
+{
+#ifdef __GLIBC__
+	malloc_trim(0);
+#endif
 }

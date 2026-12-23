@@ -714,6 +714,7 @@ void *insertEventsfromFile(void * data)
 	}
 
 	xmlFreeDoc(index_parser);
+	trimMemory();
 
 	readerFinished();
 

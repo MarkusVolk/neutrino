@@ -300,4 +300,7 @@ bool isHardwareNetworkInterface(const std::string &name);
 bool getDefaultNetworkInterface(std::string &ifname, bool prefer_route = true);
 
 std::string GetSpecialName(std::string NormalName);
+
+/* what was freed goes back to the system, for after something large: the allocator keeps it otherwise */
+void trimMemory();
 #endif

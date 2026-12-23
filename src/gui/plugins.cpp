@@ -608,6 +608,7 @@ int CPlugins::runProgram(const std::string &name, const char *const argv[], cons
 	frameBuffer->Lock();
 	frameBuffer->setDisplayHandedOver(true);
 	hal_display_suspend();
+	trimMemory();
 
 	int status = -1;
 	pid_t pid = my_spawn(argv);

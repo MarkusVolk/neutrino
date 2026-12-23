@@ -1430,6 +1430,7 @@ static void *xmltvReaderThread(void *data)
 			readEventsFromXMLTVUrl(*it);
 	}
 	delete urls;
+	trimMemory();
 	pthread_exit(NULL);
 }
 
