@@ -241,6 +241,8 @@ class CMoviePlayerGui : public CMenuTarget
 	MI_MOVIE_INFO movie_info;
 	P_MI_MOVIE_LIST milist;
 	MI_MOVIE_INFO *movieInfoOf(const CFile &file);
+	MI_MOVIE_INFO added_info;
+	MI_MOVIE_INFO *loadAddedInfo(const CFile &file);
 	const static short MOVIE_HINT_BOX_TIMER = 5;	// time to show bookmark hints in seconds
 
 	/* playback from file */
