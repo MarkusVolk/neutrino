@@ -712,6 +712,16 @@ bool CZapit::ParsePatPmt(CZapitChannel * channel)
 	return true;
 }
 
+/* Have the next TuneChannel() tune the frontend again. Not where a running
+ * recording or a stream holds it and it has its signal: that one is on this
+ * transponder already, and tuning it again would cut a gap into it. Without a
+ * signal nothing is read that a tune could cut, and one may bring it back. */
+static void tuneAgain(CFrontend * frontend)
+{
+	if (!frontend->Locked() || !frontend->getStatus())
+		frontend->tuned = false;
+}
+
 bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplayback)
 {
 	bool transponder_change = false;
@@ -831,7 +841,7 @@ bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplay
 		/* EN50494 sect.8 specifies an elaborated way of calculating the delay, but I'm
 		 * pretty sure rand() is not much worse :-) */
 		usleep(rand_us);
-		live_fe->tuned = false;
+		tuneAgain(live_fe);
 		retry--;
 		goto again;
 	}
@@ -858,7 +868,7 @@ bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplay
 		int rand_us = (rand() * 1000000LL / RAND_MAX);
 		printf("[zapit] %s:2 SCR retry tuning %d after %dms\n", __func__, retry, rand_us / 1000);
 		usleep(rand_us);
-		live_fe->tuned = false;
+		tuneAgain(live_fe);
 		retry--;
 		goto again;
 	}
@@ -1114,15 +1124,6 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 }
 #endif
 
-/* Have the next TuneChannel() tune the recording's tuner again. Not where a
- * running recording holds it: that one is on this transponder already, and
- * tuning it again would cut a gap into it. */
-static void retuneForRecord(CFrontend * frontend)
-{
-	if (!frontend->Locked())
-		frontend->tuned = false;
-}
-
 bool CZapit::ZapForRecord(const t_channel_id channel_id)
 {
 	CZapitChannel* newchannel;
@@ -1155,7 +1156,7 @@ bool CZapit::ZapForRecord(const t_channel_id channel_id)
 		if (retry < 1)
 			return false;
 		printf("[zapit] %s:1 unicable retry tuning %d\n", __func__, retry);
-		retuneForRecord(frontend);
+		tuneAgain(frontend);
 		retry--;
 		goto again;
 	}
@@ -1169,7 +1170,7 @@ bool CZapit::ZapForRecord(const t_channel_id channel_id)
 		if (retry < 1)
 			return false;
 		printf("[zapit] %s:2 unicable retry tuning %d\n", __func__, retry);
-		retuneForRecord(frontend);
+		tuneAgain(frontend);
 		retry--;
 		goto again;
 	}
