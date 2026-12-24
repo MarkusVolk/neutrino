@@ -14,6 +14,7 @@ libneutrino_system_sources = [
 	'main_call.cpp',
 	'zap_failure_analyzer.cpp',
 	'helpers.cpp',
+	'm3u.cpp',
 	'mdb-tools.cpp',
 	'netshares.cpp',
 	'ping.cpp',
