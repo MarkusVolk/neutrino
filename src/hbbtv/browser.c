@@ -783,12 +783,17 @@ static gboolean web_process_terminated(WebKitWebView *v, WebKitWebProcessTermina
 static void limit_memory(WebKitWebContext **context)
 {
 	WebKitMemoryPressureSettings *settings = webkit_memory_pressure_settings_new();
-	webkit_memory_pressure_settings_set_memory_limit(settings, 400);
-	webkit_memory_pressure_settings_set_kill_threshold(settings, 1.2);
-	*context = g_object_new(WEBKIT_TYPE_WEB_CONTEXT, "memory-pressure-settings", settings, NULL);
 	webkit_memory_pressure_settings_set_memory_limit(settings, 100);
 	webkit_memory_pressure_settings_set_kill_threshold(settings, 1.5);
 	webkit_network_session_set_memory_pressure_settings(settings);
+	webkit_memory_pressure_settings_set_memory_limit(settings, 400);
+	webkit_memory_pressure_settings_set_kill_threshold(settings, 1.2);
+	/* a large page is above the default thresholds all the time, and above
+	 * them its compiled scripts are thrown away every 30 seconds; the
+	 * strict one first, it has to stay above the other */
+	webkit_memory_pressure_settings_set_strict_threshold(settings, 0.95);
+	webkit_memory_pressure_settings_set_conservative_threshold(settings, 0.85);
+	*context = g_object_new(WEBKIT_TYPE_WEB_CONTEXT, "memory-pressure-settings", settings, NULL);
 	webkit_memory_pressure_settings_free(settings);
 }
 
@@ -827,6 +832,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	setenv("WPE_BACKEND_LIBRARY", BACKEND_LIBRARY, 0);
+	/* the optimising compiler takes a box more time and memory than its code gives back */
+	if ((int64_t)sysconf(_SC_PHYS_PAGES) * sysconf(_SC_PAGESIZE) < 2LL << 30)
+		setenv("JSC_useDFGJIT", "0", 0);
 	debug = g_getenv("NEUTRINO_HBBTV_DEBUG") != NULL;
 	if (g_getenv("NEUTRINO_HBBTV_START_KEY"))
 		start_key = atoi(g_getenv("NEUTRINO_HBBTV_START_KEY"));
