@@ -121,5 +121,8 @@ class CTimerList : public CMenuTarget, public CListHelpers
 /* start and stop of the recording without its safety times */
 CTimerd::TimerList timerConflicts(time_t start, time_t stop, t_channel_id channel_id = 0);
 bool askUserOnTimerConflict(time_t announceTime, time_t stopTime, t_channel_id channel_id = 0);
+/* A timer whose recording runs ends the recording when it is removed. Asks
+   only then; true when the timer may go. */
+bool askUserOnTimerRemoval(int timer_id, t_channel_id channel_id, uint64_t epg_id, time_t epg_starttime);
 
 #endif
