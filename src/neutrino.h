@@ -103,8 +103,6 @@ private:
 
 	int				current_muted;
 
-	bool				skipShutdownTimer;
-	bool 				skipSleepTimer;
 	bool                            lockStandbyCall;
 	bool				deferred_deepstandby;
 	uint32_t			deferred_recheck_timer;
