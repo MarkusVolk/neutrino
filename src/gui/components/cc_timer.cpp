@@ -45,6 +45,7 @@ CComponentsTimer::CComponentsTimer(const int64_t& interval)
 	tm_thread_name		= string();
 	tm_interval 		= interval;
 	tm_enable 		= false;
+	tm_blocked		= false;
 	tm_ticks		= 0;
 	sl_cleanup_timer	= sigc::mem_fun(*this, &CComponentsTimer::stopThread);
 	CNeutrinoApp::getInstance()->OnBeforeRestart.connect(sl_cleanup_timer);
@@ -78,7 +79,7 @@ void CComponentsTimer::threadCallback(CComponentsTimer *tm)
 	{
 		if (tm->tm_interval > 0)
 		{
-			if (!tm->OnTimer.blocked())
+			if (!tm->tm_blocked)
 			{
 				lock.unlock();
 				tm->OnTimer();
