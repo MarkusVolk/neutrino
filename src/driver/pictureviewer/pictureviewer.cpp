@@ -70,7 +70,6 @@ extern int fh_jxl_getsize (const char *, int *, int *, int, int);
 extern int fh_jxl_load (const char *, unsigned char **, int *, int *);
 extern int fh_jxl_id (const char *);
 #endif
-double CPictureViewer::m_aspect_ratio_correction;
 
 void CPictureViewer::add_format (int (*picsize) (const char *, int *, int *, int, int), int (*picread) (const char *, unsigned char **, int *, int *), int (*id) (const char *))
 {
@@ -322,7 +321,8 @@ bool CPictureViewer::DecodeImage (const std::string & _name, bool showBusySign, 
 	m_NextPic_Name = name;
 	if (url)
 		unlink(name.c_str());
-	hideBusy ();
+	if (showBusySign)
+		hideBusy ();
 	//   dbout("DecodeImage }\n"); 
 	return (m_NextPic_Buffer != NULL);
 }
@@ -377,6 +377,8 @@ bool CPictureViewer::DisplayNextImage ()
 void CPictureViewer::Zoom (float factor)
 {
 	//  dbout("Zoom %f\n",factor);
+	if (m_CurrentPic_Buffer == NULL)
+		return;
 	showBusy (m_startx + 3, m_starty + 3, 10, 0xff, 0xff, 00);
 
 	int oldx = m_CurrentPic_X;
@@ -420,6 +422,8 @@ void CPictureViewer::Move (int dx, int dy)
 	int xs, ys;
 
 	//  dbout("Move %d %d\n",dx,dy);
+	if (m_CurrentPic_Buffer == NULL)
+		return;
 	showBusy (m_startx + 3, m_starty + 3, 10, 0x00, 0xff, 00);
 
 	xs = CFrameBuffer::getInstance()->getScreenWidth(true);
