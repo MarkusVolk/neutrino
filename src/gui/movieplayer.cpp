@@ -1246,17 +1246,17 @@ int CMoviePlayerGui::exec(CMenuTarget * parent, const std::string & actionKey)
 		/* one the box was told to play from outside the movie browser */
 		isMovieBrowser = true;
 		is_file_player = true;
-		movie_info.clear();
-		movie_info.file.Name = file_name;
+		added_info.clear();
+		added_info.file.Name = file_name;
 		struct stat st;
 		if (stat(file_name.c_str(), &st) == 0) {
-			movie_info.file.Time = st.st_mtime;
-			movie_info.file.Size = st.st_size;
+			added_info.file.Time = st.st_mtime;
+			added_info.file.Size = st.st_size;
 		}
 		CMovieInfo cmi;
-		if (cmi.loadMovieInfo(&movie_info))
-			p_movie_info = &movie_info;
-		if (prepareFile(&movie_info.file))
+		if (cmi.loadMovieInfo(&added_info))
+			p_movie_info = &added_info;
+		if (prepareFile(&added_info.file))
 			PlayFile();
 	}
 	else if (actionKey == "http_lua") {
@@ -4307,6 +4307,7 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 	if(duration <= 0)
 		UpdatePosition();
 
+	MI_MOVIE_INFO *shown = p_movie_info;
 	std::vector<std::string> keys, values;
 	playback->GetMetadata(keys, values);
 	size_t count = keys.size();
@@ -4328,8 +4329,13 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 				continue;
 			}
 		}
-		if (!movie_info.channelName.empty() || !movie_info.epgTitle.empty())
-			p_movie_info = &movie_info;
+		if (!movie_info.channelName.empty() || !movie_info.epgTitle.empty()) {
+			shown = &movie_info;
+			/* From the movie browser it stays the file's own data, NULL
+			   without any: a stop saves it, and bookmarks go into it. */
+			if (!isMovieBrowser)
+				p_movie_info = shown;
+		}
 #ifdef ENABLE_GRAPHLCD
 	if (!bgThread) {
 		if (p_movie_info)
@@ -4340,10 +4346,10 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 #endif
 	}
 
-	if (p_movie_info) {
+	if (shown) {
 
 		MI_MOVIE_INFO *mi;
-		mi = p_movie_info;
+		mi = shown;
 		if (!filelist.empty() && g_settings.mode_left_right_key_tv == SNeutrinoSettings::VZAP)
 		{
 			// a file taken out of the list keeps its own data while it plays
