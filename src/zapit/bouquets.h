@@ -226,6 +226,10 @@ class CBouquetManager : public OpenThreads::Thread
 		   caller holds the channel lock, so this does not take it. */
 		void forgetChannelsLocked();
 		void deletePosition(t_satellite_position satellitePosition);
+		/* For bouquets about to be freed or renamed: the channels that show
+		   the name of one as their provider let go of it. The caller holds
+		   the channel lock. */
+		static void forgetNamesLocked(const BouquetList &bouquets);
 
 		void sortBouquets(void);
 		void setBouquetLock(const unsigned int id, bool state);

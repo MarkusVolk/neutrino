@@ -37,6 +37,7 @@
 #include <OpenThreads/ScopedLock>
 
 #include <map>
+#include <set>
 #include <list>
 #include <vector>
 
@@ -151,6 +152,12 @@ class CServiceManager
 		   bouquet manager zeroes the numbers and hands them out again under
 		   one hold, so that no reader finds them half handed out. */
 		void ResetChannelNumbersLocked(bool bouquets = true, bool numbers = false);
+		/* Channels borrow the name of their provider bouquet; those that hold
+		   one of these are left without. The caller holds the channel lock. */
+		void ForgetProvidersLocked(const std::set<const char *> &names);
+		/* A copy of that name, empty without one. Takes the channel lock:
+		   the bouquet may be renamed or freed on another thread. */
+		std::string GetProviderName(const CZapitChannel *channel);
 		void RemoveChannel(const t_channel_id channel_id);
 		void RemovePosition(t_satellite_position satellitePosition);
 		void RemoveAllChannels();
@@ -174,8 +181,9 @@ class CServiceManager
 		/* Every accessor that hands out a pointer into a channel map stays
 		 * unlocked, because the whole GUI holds such pointers across calls.
 		 * Whoever keeps one has to hold this for as long as it is used.
-		 * GetServiceName, CopyChannel and GetLogoKeys hand back values and
-		 * take it themselves, so none of them may be called under it. */
+		 * GetServiceName, GetProviderName, CopyChannel and GetLogoKeys hand
+		 * back values and take it themselves, so none of them may be called
+		 * under it. */
 		void LockChannels() { channels_mutex.lock(); }
 		void UnlockChannels() { channels_mutex.unlock(); }
 
