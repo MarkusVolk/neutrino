@@ -56,6 +56,7 @@
 #include "settings.h"
 #include "zapit.h"
 #include <xmlinterface.h>
+#include <eitd/xmlutil.h>
 
 #define M3U_START_MARKER	"#EXTM3U"
 #define M3U_INFO_MARKER		"#EXTINF"
@@ -760,6 +761,8 @@ void CBouquetManager::loadBouquets(bool ignoreBouquetFile)
 	if(!EpgXMLMapping.empty()){
 		EpgXMLMapping.clear();
 	}
+	if (this == g_bouquetManager)
+		relinkXMLTVChannels();
 	LogoStart();
 	TIMER_STOP("[zapit] bouquet loading took");
 }

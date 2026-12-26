@@ -592,10 +592,37 @@ bool readEventsFromXMLTV(std::string &epgname, int &ev_count, bool delete_after)
 	return true;
 }
 
+/* The id a channel has in the XMLTV guides, out of its EPG map ("#id=channel"),
+   and the channel the map names. */
+static std::string xmltvID(CZapitChannel *channel, t_channel_id &epgid)
+{
+	const std::string map = channel->getEPGmap();
+	const std::string::size_type end = map.rfind('=');
+	epgid = 0;
+	if (map.empty() || map[0] != '#' || end == std::string::npos)
+		return "";
+	sscanf(map.c_str() + end, "=%" SCNx64, &epgid);
+	return map.substr(1, end - 1);
+}
+
+/* Under which channel the events of an XMLTV id were put. Several channels can
+   share one (SD and HD): the events are kept once, under the first of them, and
+   the others point there by their EPG id. A reload makes the channels anew, so
+   this outlives it. Guarded by the channel lock. */
+static std::map<std::string, t_channel_id> xmltv_owners;
+
+static void linkToOwner(CZapitChannel *channel, t_channel_id owner)
+{
+	if ((channel->getChannelID() & 0xFFFFFFFFFFFFULL) != (owner & 0xFFFFFFFFFFFFULL))
+		channel->setEPGid(owner);
+}
+
 t_channel_id getepgid(std::string epg_name)
 {
 	t_channel_id epgid = 0;
-	bool match_found = false;
+
+	if (epg_name.empty())
+		return 0;
 
 	/* The walk runs on an XMLTV reader thread of sectionsd; a reload of the
 	   channels frees the channels and the bouquets under this lock, and
@@ -608,38 +635,42 @@ t_channel_id getepgid(std::string epg_name)
 		if (m == CZapitClient::MODE_RADIO)
 			cit = g_bouquetManager->radioChannelsBegin();
 
-		for (; g_bouquetManager->empty || !(cit.EndOfChannels()); cit++)
+		for (; !g_bouquetManager->empty && !(cit.EndOfChannels()); cit++)
 		{
-			if(g_bouquetManager->empty)
-				break;
-
-			std::string tvg_id = (*cit)->getEPGmap();
-			if (tvg_id.empty())
+			t_channel_id mapped = 0;
+			if (xmltvID(*cit, mapped) != epg_name || mapped == 0)
 				continue;
-
-			std::size_t found = tvg_id.find("#"+epg_name+"=");
-			if (found != std::string::npos)
-			{
-				if (match_found)
-				{
-					if(g_bouquetManager->empty)
-						break;
-					if ((*cit)->getEpgID() == epgid) continue;
-					(*cit)->setEPGid(epgid);
-				}
-				else
-				{
-					tvg_id = tvg_id.substr(tvg_id.find_first_of("="));
-					sscanf(tvg_id.c_str(), "=%" SCNx64, &epgid);
-					match_found = true;
-				}
-			}
-			else
-				continue;
+			if (epgid == 0)
+				epgid = xmltv_owners.insert(std::make_pair(epg_name, mapped)).first->second;
+			linkToOwner(*cit, epgid);
 		}
 	}
 
 	return epgid;
+}
+
+/* After a reload of the channels: those that share an XMLTV id point to the
+   events that were read already, not only after the next reading. */
+void relinkXMLTVChannels()
+{
+	CServiceManager::ChannelGuard guard;
+	if (xmltv_owners.empty())
+		return;
+
+	CBouquetManager::ChannelIterator cit = g_bouquetManager->tvChannelsBegin();
+	for (int m = CZapitClient::MODE_TV; m < CZapitClient::MODE_ALL; m++)
+	{
+		if (m == CZapitClient::MODE_RADIO)
+			cit = g_bouquetManager->radioChannelsBegin();
+
+		for (; !(cit.EndOfChannels()); cit++)
+		{
+			t_channel_id mapped = 0;
+			std::map<std::string, t_channel_id>::const_iterator owner = xmltv_owners.find(xmltvID(*cit, mapped));
+			if (owner != xmltv_owners.end())
+				linkToOwner(*cit, owner->second);
+		}
+	}
 }
 
 static int my_filter(const struct dirent *entry)
