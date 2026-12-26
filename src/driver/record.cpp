@@ -2480,9 +2480,11 @@ bool CRecordManager::CutBackNeutrino(const t_channel_id channel_id, CFrontend * 
 	last_mode = CNeutrinoApp::getInstance()->getMode();
 	if(last_mode == NeutrinoModes::mode_standby && recmap.empty() && !shift) {
 		g_Zapit->setStandby(false); // this zap to live_channel_id
-		/* wait for zapit wakeup */
-		g_Zapit->getMode();
 	}
+	/* Wait for a wakeup or a zap that is still tuning: until then the live
+	   frontend counts as not on the transponder, and live TV would be zapped
+	   to the recorded channel. */
+	g_Zapit->getMode();
 
 	t_channel_id live_channel_id = CZapit::getInstance()->GetCurrentChannelID();
 
