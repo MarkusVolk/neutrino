@@ -1431,7 +1431,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 	// infobar
 // 	g_settings.infobar_analogclock = configfile.getInt32("infobar_analogclock", 0);
 	g_settings.infobar_buttons_usertitle = configfile.getBool("infobar_buttons_usertitle", false);
-	g_settings.infobar_casystem_display = configfile.getInt32("infobar_casystem_display", 2);
+	g_settings.infobar_casystem_display = configfile.getInt32("infobar_casystem_display", 3);
 	g_settings.infobar_casystem_dotmatrix = configfile.getInt32("infobar_casystem_dotmatrix", 0);
 	g_settings.infobar_casystem_frame = configfile.getInt32("infobar_casystem_frame", 1);
 	g_settings.infobar_progressbar = configfile.getInt32("infobar_progressbar", 1);
