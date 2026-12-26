@@ -5,5 +5,8 @@ install_data(
 	'radiomode.jpg',
 	'shutdown.jpg',
 	'start.jpg',
+	'turntable.jpg',
+	'turntable_arm.png',
+	'turntable_label.png',
 	install_dir : iconsdir,
 )

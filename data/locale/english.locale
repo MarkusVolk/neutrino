@@ -290,6 +290,7 @@ audioplayer.streamripper_dir Streamripper directory
 audioplayer.streamripper_start Start streamripper
 audioplayer.streamripper_stop Stop streamripper
 audioplayer.title_artist Title, artist
+audioplayer.turntable Show a turntable
 auto_update_check_6_hours every 6 hours
 auto_update_check_daily daily
 auto_update_check_monthly monthly
@@ -1457,6 +1458,7 @@ menu.hint_audioplayer_repeat Enable playlist repeat when end of list reached
 menu.hint_audioplayer_sc_metadata Enable streaming audio metadata parsing
 menu.hint_audioplayer_streamripper_dir Default streamripper target directory
 menu.hint_audioplayer_title Enable SMS-style title search in playlist
+menu.hint_audioplayer_turntable Shows a turntable after 20 seconds without a key while music plays
 menu.hint_auto_lang Auto-switch audio to preferred language
 menu.hint_auto_subs Auto-start subtitles for preferred language
 menu.hint_auto_update_check Set interval mode for update checks.

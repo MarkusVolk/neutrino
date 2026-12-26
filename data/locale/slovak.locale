@@ -290,6 +290,7 @@ audioplayer.streamripper_dir Adresár rippera
 audioplayer.streamripper_start Spustenie rippera
 audioplayer.streamripper_stop Zastavenie rippera
 audioplayer.title_artist Titul, Umelec
+audioplayer.turntable Zobraziť gramofón
 auto_update_check_6_hours každých 6 hodín
 auto_update_check_daily denne
 auto_update_check_monthly mesačne
@@ -1457,6 +1458,7 @@ menu.hint_audioplayer_repeat Použiť opakovanie zoznamu prehrávania pri dosiah
 menu.hint_audioplayer_sc_metadata Použije extrakciu meta-dát z prehrávaného zvuku
 menu.hint_audioplayer_streamripper_dir Prednastavený cieľový adresár Streamrippera
 menu.hint_audioplayer_title Použije SMS štýl vyhľadávania titulov v zozname prehrávania
+menu.hint_audioplayer_turntable Po 20 sekundách bez stlačenia tlačidla zobrazí gramofón, kým hrá hudba
 menu.hint_auto_lang Automatické prepnutie zvuku na preferovaný jazyk
 menu.hint_auto_subs Automatické spustenie titulkov pre preferovaný jazyk
 menu.hint_auto_update_check Nastaví intervalový režim pre kontroly aktualizácií.
