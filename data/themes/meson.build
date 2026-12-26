@@ -18,6 +18,7 @@ install_data(
 	'Meridian.theme',
 	'MonoChrom.theme',
 	'Neutrino-3.0.theme',
+	'Next Generation.theme',
 	'Olive.theme',
 	'Olive-3.0.theme',
 	'Origin.theme',
