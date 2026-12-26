@@ -14,6 +14,7 @@ install_data(
 	'Grey-3.0.theme',
 	'Grey-Blue.theme',
 	'Grey-Blue Dark.theme',
+	'Lavender.theme',
 	'Meridian.theme',
 	'MonoChrom.theme',
 	'Neutrino-3.0.theme',
