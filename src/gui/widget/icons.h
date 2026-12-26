@@ -249,6 +249,7 @@
 /* infoviewer status */
 #define NEUTRINO_ICON_16_9		"16_9"
 #define NEUTRINO_ICON_16_9_GREY		"16_9_gray"
+#define NEUTRINO_ICON_ASPECT_000	"aspect_000"
 #define NEUTRINO_ICON_DD		"dd"
 #define NEUTRINO_ICON_DD_AVAIL		"dd_avail"
 #define NEUTRINO_ICON_DD_GREY		"dd_gray"

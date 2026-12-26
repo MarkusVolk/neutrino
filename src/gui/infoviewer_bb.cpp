@@ -586,7 +586,11 @@ void CInfoViewerBB::showIcon_16_9()
 		else
 			g_InfoViewer->aspectRatio = 0;
 
-		showBBIcons(CInfoViewerBB::ICON_16_9, (g_InfoViewer->aspectRatio > 2) ? NEUTRINO_ICON_16_9 : NEUTRINO_ICON_16_9_GREY);
+		/* an empty field until the picture is known, as for the resolution */
+		const char *icon = NEUTRINO_ICON_ASPECT_000;
+		if (g_InfoViewer->aspectRatio > 0)
+			icon = (g_InfoViewer->aspectRatio > 2) ? NEUTRINO_ICON_16_9 : NEUTRINO_ICON_16_9_GREY;
+		showBBIcons(CInfoViewerBB::ICON_16_9, icon);
 	}
 }
 

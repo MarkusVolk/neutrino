@@ -1,6 +1,7 @@
 install_data(
 	'16_9.svg',
 	'16_9_gray.svg',
+	'aspect_000.svg',
 	'ca.svg',
 	'ca_gray.svg',
 	'dd.svg',
