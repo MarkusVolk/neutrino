@@ -824,7 +824,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 	g_settings.power_off_selected = configfile.getInt32("power_off_selected", g_settings.shutdown_real ? 1 : 0);
 
 	// screen saver
-	g_settings.screensaver_delay = configfile.getInt32("screensaver_delay", 1);
+	g_settings.screensaver_delay = configfile.getInt32("screensaver_delay", 10);
 	setSettingsText(g_settings.screensaver_dir, configfile.getString("screensaver_dir", ICONSDIR "/screensaver"));
 	g_settings.screensaver_mode = configfile.getInt32("screensaver_mode", CScreenSaver::SCR_MODE_CLOCK);
 	g_settings.screensaver_mode_text = configfile.getInt32("screensaver_mode_text", CScreenSaver::SCR_MODE_TEXT_ON);
