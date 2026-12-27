@@ -276,6 +276,7 @@ audioplayer.playlist_fileoverwrite_title Overschrijven?
 audioplayer.playlist_name Naam van de afspeellijst
 audioplayer.playlist_name_hint1 Naam afspeellijst invoeren
 audioplayer.playlist_name_hint2 De extensie .m3u wordt automatisch toegevoegd
+audioplayer.radio_glow Radiobeeld gloeit met de muziek
 audioplayer.reading_files Bestanden lezen
 audioplayer.receiving_list Lijst wordt ontvangen, even geduld ...
 audioplayer.repeat_on Herhaalmodus inschakelen
@@ -1454,6 +1455,7 @@ menu.hint_audioplayer_follow Verplaats uw cursor naar huidige nummer in de afspe
 menu.hint_audioplayer_highprio Verhoog afspeel prioriteit
 menu.hint_audioplayer_order Verander de sorteer order van de afspeellijst
 menu.hint_audioplayer_playlist Afspeellijst items weergeven
+menu.hint_audioplayer_radio_glow De ellipsen in het radiobeeld gloeien op de maat en af en toe loopt er een licht overheen
 menu.hint_audioplayer_repeat Herhaal modus inschakelen. Herhaal afspeellijst wanneer einde van de lijst bereikt is.
 menu.hint_audioplayer_sc_metadata Meta data van audio streams inschakelen
 menu.hint_audioplayer_streamripper_dir Standaarddoelmap van streamripper

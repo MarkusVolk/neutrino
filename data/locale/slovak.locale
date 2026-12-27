@@ -276,6 +276,7 @@ audioplayer.playlist_fileoverwrite_title Prepísať?
 audioplayer.playlist_name Názov súboru zoznamu prehrávania
 audioplayer.playlist_name_hint1 Zadajte názov súboru do zoznamu prehrávania
 audioplayer.playlist_name_hint2 Prípona .m3u bude doplnená automaticky
+audioplayer.radio_glow Obraz rádia žiari s hudbou
 audioplayer.reading_files Načítavam súbory
 audioplayer.receiving_list Načítavam zoznam, čakaj...
 audioplayer.repeat_on Povolenie režimu opakovania
@@ -1454,6 +1455,7 @@ menu.hint_audioplayer_follow Pohyb vybraného ukazateľa zoznamu prehrávania\nn
 menu.hint_audioplayer_highprio Zvýšenie priority prehrávania
 menu.hint_audioplayer_order Zmena triedenia zoznamu prehrávania
 menu.hint_audioplayer_playlist Zobrazenie položiek zoznamu prehrávania
+menu.hint_audioplayer_radio_glow Elipsy na obraze rádia žiaria do rytmu a občas po nich prebehne svetlo
 menu.hint_audioplayer_repeat Použiť opakovanie zoznamu prehrávania pri dosiahnutí konca
 menu.hint_audioplayer_sc_metadata Použije extrakciu meta-dát z prehrávaného zvuku
 menu.hint_audioplayer_streamripper_dir Prednastavený cieľový adresár Streamrippera

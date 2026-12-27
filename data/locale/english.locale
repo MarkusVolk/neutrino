@@ -276,6 +276,7 @@ audioplayer.playlist_fileoverwrite_title Overwrite?
 audioplayer.playlist_name Filename of the play list
 audioplayer.playlist_name_hint1 Please enter the filename of the playlist
 audioplayer.playlist_name_hint2 The extension .m3u will be added automatically
+audioplayer.radio_glow Radio picture glows with the music
 audioplayer.reading_files Reading files
 audioplayer.receiving_list Receiving list, please wait ...
 audioplayer.repeat_on Enable repeat mode
@@ -1454,6 +1455,7 @@ menu.hint_audioplayer_follow Move playlist selected pointer\nto current playing 
 menu.hint_audioplayer_highprio Increase playback priority
 menu.hint_audioplayer_order Change playlist sort order
 menu.hint_audioplayer_playlist Show playlist items
+menu.hint_audioplayer_radio_glow The orbits in the radio picture glow with the beat, and now and then a light runs along them
 menu.hint_audioplayer_repeat Enable playlist repeat when end of list reached
 menu.hint_audioplayer_sc_metadata Enable streaming audio metadata parsing
 menu.hint_audioplayer_streamripper_dir Default streamripper target directory

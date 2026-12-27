@@ -276,6 +276,7 @@ audioplayer.playlist_fileoverwrite_title Überschreiben?
 audioplayer.playlist_name Dateiname der Playlist
 audioplayer.playlist_name_hint1 Geben Sie den Dateinamen der Playlist ein
 audioplayer.playlist_name_hint2 Die Erweiterung .m3u wird automatisch angehängt
+audioplayer.radio_glow Radiobild leuchtet mit der Musik
 audioplayer.reading_files Lese die Dateien ein
 audioplayer.receiving_list Liste wird empfangen, bitte warten ...
 audioplayer.repeat_on Repeatmodus aktivieren
@@ -1454,6 +1455,7 @@ menu.hint_audioplayer_follow Das Auswählen eines aktuellen Titels in der Wieder
 menu.hint_audioplayer_highprio Erhöhen Sie die Priorität der Wiedergabe
 menu.hint_audioplayer_order Ändern der Sortierreihenfolge der Wiedergabeliste
 menu.hint_audioplayer_playlist Aktiviert die Anzeige der Titel in der Wiedergabeliste
+menu.hint_audioplayer_radio_glow Die Ellipsen im Radiobild leuchten im Takt, und ab und zu läuft ein Licht über sie
 menu.hint_audioplayer_repeat Aktiviert das Wiederholen der Wiedergabeliste, wenn das Ende erreicht ist
 menu.hint_audioplayer_sc_metadata Aktiviert das Anzeigen der Audio-Metadaten
 menu.hint_audioplayer_streamripper_dir Wählen Sie das Aufnahmeverzeichnis für den Streamripper
