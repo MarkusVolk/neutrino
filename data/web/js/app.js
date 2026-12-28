@@ -215,40 +215,52 @@ async function viewRemote(main) {
 				h("p", { class: "dim small" }, trx("remote.keyboard", { link: h("a", { href: "/remote.html" }, tr("remote.only")) })))));
 
 	/* the box answers a key before it paints, so the OSD is fetched right
-	 * away and again while it settles; one request at a time, and a picture
-	 * never replaces a newer one */
+	 * away and again while it settles, one request at a time. The page of an
+	 * application (HbbTV, a media library) changes without a key, so it is
+	 * fetched again and again while this page is seen, more often after a key,
+	 * when it loads */
 	let timers = [];
-	let busy = false, again = false, asked = 0, shown = 0;
-	const shot = () => {
+	let busy = false, again = false, left = false, application = false, next = 0, pressed = 0;
+	const load = async () => {
+		const r = await fetch(osdUrl(), { credentials: "same-origin" });
+		if (!r.ok)
+			return;
+		application = r.headers.get("X-Application") === "open";
+		const img = new Image();
+		const url = URL.createObjectURL(await r.blob());
+		try {
+			img.src = url;
+			await img.decode();
+			const c = document.createElement("canvas");
+			c.width = 32; c.height = 18;
+			const g = c.getContext("2d");
+			g.drawImage(img, 0, 0, 32, 18);
+			const empty = !g.getImageData(0, 0, 32, 18).data.some((v, i) => i % 4 === 3 && v > 0);
+			osd.replaceChildren(empty ? h("span", { class: "hint" }, tr("remote.no_menu")) : img);
+		} finally {
+			URL.revokeObjectURL(url);
+		}
+	};
+	const shot = async () => {
 		if (busy) {
 			again = true;
 			return;
 		}
+		clearTimeout(next);
 		busy = true;
 		again = false;
-		const n = ++asked;
-		const img = new Image();
-		const done = () => {
-			busy = false;
-			if (again)
-				shot();
-		};
-		img.onload = () => {
-			if (n > shown) {
-				shown = n;
-				const c = document.createElement("canvas");
-				c.width = 32; c.height = 18;
-				const g = c.getContext("2d");
-				g.drawImage(img, 0, 0, 32, 18);
-				const empty = !g.getImageData(0, 0, 32, 18).data.some((v, i) => i % 4 === 3 && v > 0);
-				osd.replaceChildren(empty ? h("span", { class: "hint" }, tr("remote.no_menu")) : img);
-			}
-			done();
-		};
-		img.onerror = done;
-		img.src = osdUrl();
+		await load().catch(() => {});
+		busy = false;
+		if (left)
+			return;
+		if (again)
+			shot();
+		else if (application && !document.hidden)
+			next = setTimeout(shot, Date.now() - pressed < 15000 ? 700 : 2000);
 	};
+	const seen = () => { if (!document.hidden) shot(); };
 	const follow = () => {
+		pressed = Date.now();
 		timers.forEach(clearTimeout);
 		shot();
 		timers = [150, 450, 2000].map((t) => setTimeout(shot, t));
@@ -256,6 +268,7 @@ async function viewRemote(main) {
 	const press = (name) => key(name).then(follow, fail);
 
 	drawRemote(pad, await loadLayout(), press);
+	shot();
 	const onkey = (ev) => {
 		if (ev.target.closest("input, textarea, select") || ev.ctrlKey || ev.metaKey || ev.altKey)
 			return;
@@ -266,8 +279,12 @@ async function viewRemote(main) {
 		}
 	};
 	document.addEventListener("keydown", onkey);
+	document.addEventListener("visibilitychange", seen);
 	cleanup = () => {
+		left = true;
 		document.removeEventListener("keydown", onkey);
+		document.removeEventListener("visibilitychange", seen);
+		clearTimeout(next);
 		timers.forEach(clearTimeout);
 	};
 }
