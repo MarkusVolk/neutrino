@@ -190,6 +190,8 @@
 		if (el.__neutrinoHole)
 			return;
 		el.removeAttribute('src');
+		/* it would stay, WebKit does not know of the playback */
+		el.removeAttribute('poster');
 		el.__neutrinoHole = holeSource();
 		nativeAppend.call(el, el.__neutrinoHole);
 		nativeLoad.call(el);
@@ -449,6 +451,11 @@
 		el.dispatchEvent(new Event(type));
 	}
 
+	function tellReady(el) {
+		['durationchange', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough']
+			.forEach(function (t) { fire(el, t); });
+	}
+
 	function sourceOf(el) {
 		var s = state(el);
 		if (s.src)
@@ -517,6 +524,7 @@
 			if (this === current)
 				stopCurrent();
 			s.src = v ? new URL(v, document.baseURI).href : '';
+			s.announced = false;
 			s.time = 0;
 			s.duration = NaN;
 			s.readyState = 0;
@@ -648,6 +656,159 @@
 	/* a page that loads the real library anyway keeps the stand-in */
 	Object.defineProperty(window, 'dashjs', { get: function () { return dashjs; }, set: function () {}, configurable: true });
 
+	/* --- hls.js --- */
+
+	/* the same for hls.js: the playlist goes to Neutrino, which chooses among its levels */
+	var hlsEvents = {
+		MEDIA_ATTACHING: 'hlsMediaAttaching', MEDIA_ATTACHED: 'hlsMediaAttached',
+		MEDIA_DETACHING: 'hlsMediaDetaching', MEDIA_DETACHED: 'hlsMediaDetached',
+		MANIFEST_LOADING: 'hlsManifestLoading', MANIFEST_LOADED: 'hlsManifestLoaded',
+		MANIFEST_PARSED: 'hlsManifestParsed', LEVEL_SWITCHED: 'hlsLevelSwitched',
+		LEVEL_LOADED: 'hlsLevelLoaded', AUDIO_TRACKS_UPDATED: 'hlsAudioTracksUpdated',
+		AUDIO_TRACK_SWITCHED: 'hlsAudioTrackSwitched', SUBTITLE_TRACKS_UPDATED: 'hlsSubtitleTracksUpdated',
+		FRAG_LOADED: 'hlsFragLoaded', FRAG_BUFFERED: 'hlsFragBuffered', FRAG_CHANGED: 'hlsFragChanged',
+		ERROR: 'hlsError', DESTROYING: 'hlsDestroying'
+	};
+
+	function Hls(config) {
+		var hls = this;
+		this.config = Object.assign({ startPosition: -1 }, config);
+		this.url = null;
+		this.media = null;
+		this.levels = [];
+		this.audioTracks = [];
+		this.subtitleTracks = [];
+		this.audioTrackController = { audioTracks: this.audioTracks, audioTrack: -1 };
+		this.currentLevel = this.audioTrack = this.subtitleTrack = -1;
+		/* a page puts its own members on the object and lists them */
+		Object.defineProperty(this, '_handlers', { value: {}, writable: true });
+		Object.defineProperty(this, '_failed', { value: function () {
+			hls.trigger(hlsEvents.ERROR, { type: Hls.ErrorTypes.NETWORK_ERROR,
+				details: Hls.ErrorDetails.MANIFEST_LOAD_ERROR, fatal: true, url: hls.url });
+		} });
+	}
+	Hls.version = '1.5.0';
+	Hls.Events = hlsEvents;
+	Hls.ErrorTypes = { NETWORK_ERROR: 'networkError', MEDIA_ERROR: 'mediaError', KEY_SYSTEM_ERROR: 'keySystemError',
+		MUX_ERROR: 'muxError', OTHER_ERROR: 'otherError' };
+	Hls.ErrorDetails = { MANIFEST_LOAD_ERROR: 'manifestLoadError' };
+	Hls.DefaultConfig = {};
+	Hls.isSupported = function () { return true; };
+
+	Hls.prototype = {
+		constructor: Hls,
+		on: function (type, handler, context) {
+			(this._handlers[type] = this._handlers[type] || []).push({ call: handler, context: context || this });
+			return this;
+		},
+		once: function (type, handler, context) {
+			this.on(type, handler, context);
+			this._handlers[type].slice(-1)[0].once = true;
+			return this;
+		},
+		off: function (type, handler) {
+			this._handlers[type] = (this._handlers[type] || []).filter(function (h) {
+				return handler && h.call !== handler;
+			});
+			return this;
+		},
+		emit: function (type) {
+			var args = Array.prototype.slice.call(arguments, 1), list = this._handlers[type] || [];
+			this._handlers[type] = list.filter(function (h) { return !h.once; });
+			list.forEach(function (h) { h.call.apply(h.context, args); });
+			return list.length > 0;
+		},
+		trigger: function (type, data) { return this.emit(type, type, data); },
+		loadSource: function (url) {
+			var hls = this;
+			this.url = url = new URL(url, document.baseURI).href;
+			this.levels = [{ url: [url], bitrate: 0, width: 0, height: 0, name: '' }];
+			this.trigger(hlsEvents.MANIFEST_LOADING, { url: url });
+			this._open();
+			/* the page adds its handlers after this call */
+			setTimeout(function () {
+				if (hls.url !== url)
+					return;
+				var data = { levels: hls.levels, audioTracks: [], subtitleTracks: [], subtitles: [], url: url,
+					firstLevel: 0, audio: true, video: true, altAudio: false };
+				hls.trigger(hlsEvents.MANIFEST_LOADED, data);
+				hls.trigger(hlsEvents.MANIFEST_PARSED, data);
+			}, 0);
+		},
+		attachMedia: function (view) {
+			var hls = this;
+			this.detachMedia();
+			this.media = view;
+			view.addEventListener('error', this._failed);
+			this.trigger(hlsEvents.MEDIA_ATTACHING, { media: view });
+			this._open();
+			setTimeout(function () {
+				if (hls.media === view)
+					hls.trigger(hlsEvents.MEDIA_ATTACHED, { media: view });
+			}, 0);
+		},
+		detachMedia: function () {
+			if (!this.media)
+				return;
+			this.trigger(hlsEvents.MEDIA_DETACHING, {});
+			this.media.removeEventListener('error', this._failed);
+			this.media.src = '';
+			this.media = null;
+			this.trigger(hlsEvents.MEDIA_DETACHED, {});
+		},
+		destroy: function () {
+			this.trigger(hlsEvents.DESTROYING, {});
+			this.detachMedia();
+			this.url = null;
+			this._handlers = {};
+		}
+	};
+	['startLoad', 'stopLoad', 'swapAudioCodec', 'recoverMediaError'].forEach(function (name) {
+		Hls.prototype[name] = function () {};
+	});
+	/* a page waits for the length before it plays: that of the playlist, or
+	 * of the first level it lists */
+	function playlist(url, listed) {
+		return fetch(url).then(function (r) {
+			return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status));
+		}).then(function (text) {
+			var level = /^#EXT-X-STREAM-INF:.*\s+(?:#.*\s+)*([^#\s].*)$/m.exec(text);
+			if (level && !listed)
+				return playlist(new URL(level[1].trim(), url).href, true);
+			var total = 0;
+			text.replace(/^#EXTINF:([\d.]+)/gm, function (line, seconds) { total += Number(seconds); });
+			return /^#EXT-X-ENDLIST/m.test(text) ? total : Infinity;
+		});
+	}
+
+	/* tells of a source that can play, before Neutrino opens it */
+	function announce(el, url, duration) {
+		var s = state(el);
+		if (s.src !== url || s.started || s.announced)
+			return;
+		s.announced = true;
+		s.duration = duration;
+		s.readyState = 4;
+		tellReady(el);
+	}
+
+	Object.defineProperty(Hls.prototype, '_open', { value: function () {
+		var video = this.media, auto = video && video.autoplay;
+		if (!video || !this.url)
+			return;
+		/* the position to start from comes before the start */
+		video.autoplay = false;
+		video.src = this.url;
+		if (this.config.startPosition > 0)
+			video.currentTime = this.config.startPosition;
+		video.autoplay = auto;
+		if (auto)
+			video.play();
+		var url = this.url, tell = announce.bind(null, video, url);
+		playlist(url).then(tell, function () { tell(NaN); });
+	} });
+	Object.defineProperty(window, 'Hls', { get: function () { return Hls; }, set: function () {}, configurable: true });
+
 	/* --- what Neutrino reports back --- */
 
 	window.__neutrinoMedia = function (line) {
@@ -675,8 +836,9 @@
 				return;
 			}
 			if (first) {
-				['durationchange', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing']
-					.forEach(function (t) { fire(el, t); });
+				if (!s.announced)
+					tellReady(el);
+				fire(el, 'playing');
 			}
 			fire(el, 'timeupdate');
 		} else if (p[0] === 'ended' || p[0] === 'error') {
