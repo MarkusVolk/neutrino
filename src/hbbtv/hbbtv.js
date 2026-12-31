@@ -201,7 +201,30 @@
 	var current = null;
 	/* the video/broadcast object whose size the live picture follows */
 	var broadcastElement = null;
-	var lastWindow = '';
+
+	/* An application may have its player in a frame. There is one picture, so
+	 * all frames that reach the page share who plays, whose video/broadcast
+	 * object counts and the window last sent. A frame may reach the page only
+	 * once both have set the same document.domain. */
+	Object.defineProperty(window, '__neutrinoShared', { value: { player: null, live: null, window: '' } });
+
+	function shared() {
+		try {
+			return window.top.__neutrinoShared || window.__neutrinoShared;
+		} catch (e) {
+			return window.__neutrinoShared;
+		}
+	}
+
+	/* another frame, unless it is gone */
+	function other(frame) {
+		return frame && frame !== window && !frame.closed ? frame : null;
+	}
+
+	function follow(el) {
+		broadcastElement = el;
+		shared().live = window;
+	}
 
 	function state(el) {
 		var s = states.get(el);
@@ -216,22 +239,32 @@
 	function windowOf(el) {
 		/* an object shown through its fallback content has no box of its own */
 		var hole = el instanceof HTMLObjectElement ? el.__neutrinoHole : null;
-		var r = (hole || el).getBoundingClientRect();
-		var w = window.innerWidth, h = window.innerHeight;
+		var box = (hole || el).getBoundingClientRect();
+		var r = { left: box.left, top: box.top, width: box.width, height: box.height };
+		var page = window;
+		try {
+			for (; page.frameElement; page = page.parent) {
+				var frame = page.frameElement, outer = frame.getBoundingClientRect();
+				r.left += outer.left + frame.clientLeft;
+				r.top += outer.top + frame.clientTop;
+			}
+		} catch (e) {
+		}
+		var w = page.innerWidth, h = page.innerHeight;
 		var full = isBroadcast(el) ? broadcast.fullScreen : state(el).fullScreen;
 		if (r.width <= 2 || r.height <= 2 || full ||
-		    (r.left <= 0 && r.top <= 0 && r.right >= w && r.bottom >= h))
+		    (r.left <= 0 && r.top <= 0 && r.left + r.width >= w && r.top + r.height >= h))
 			return 'full';
 		return Math.round(r.left) + ' ' + Math.round(r.top) + ' ' + Math.round(r.width) + ' ' + Math.round(r.height);
 	}
 
 	function followWindow() {
 		var el = current || (broadcastElement && broadcastElement.isConnected ? broadcastElement : null);
-		if (!el)
+		if (!el || other(shared().player) || (!current && other(shared().live)))
 			return;
 		var win = windowOf(el);
-		if (win !== lastWindow) {
-			lastWindow = win;
+		if (win !== shared().window) {
+			shared().window = win;
 			send('window ' + win);
 		}
 	}
@@ -240,8 +273,11 @@
 	function start(el, url) {
 		if (current && current !== el)
 			stopCurrent();
+		if (other(shared().player))
+			shared().player.__neutrinoStop();
 		var s = state(el);
 		current = el;
+		shared().player = window;
 		if (el instanceof HTMLMediaElement)
 			punchMedia(el);
 		else
@@ -250,11 +286,17 @@
 		s.paused = false;
 		s.ended = false;
 		s.readyState = 0;
-		lastWindow = windowOf(el);
-		send('window ' + lastWindow);
+		shared().window = windowOf(el);
+		send('window ' + shared().window);
 		send('play ' + url);
 		if (s.time > 0)
 			send('seek ' + Math.round(s.time * 1000));
+	}
+
+	function release() {
+		current = null;
+		shared().player = null;
+		shared().window = '';
 	}
 
 	function stopCurrent() {
@@ -264,12 +306,12 @@
 		var s = state(el);
 		s.started = false;
 		s.paused = true;
-		current = null;
-		lastWindow = '';
+		release();
 		send('stop');
 		if (el instanceof HTMLObjectElement)
 			avState(el, 0);
 	}
+	window.__neutrinoStop = stopCurrent;
 
 	/* OIPF A/V control object: <object type="video/mp4" data="..."> */
 
@@ -341,14 +383,14 @@
 		setFullScreen: function (f) {
 			if (isBroadcast(this)) {
 				broadcast.setFullScreen(f);
-				broadcastElement = this;
+				follow(this);
 				punchObject(this);
 			} else
 				state(this).fullScreen = !!f;
 			followWindow();
 		},
 		bindToCurrentChannel: function () {
-			broadcastElement = this;
+			follow(this);
 			punchObject(this);
 			followWindow();
 			return broadcast.bindToCurrentChannel();
@@ -604,6 +646,10 @@
 	/* --- what Neutrino reports back --- */
 
 	window.__neutrinoMedia = function (line) {
+		if (other(shared().player)) {
+			shared().player.__neutrinoMedia(line);
+			return;
+		}
 		var el = current;
 		if (!el)
 			return;
@@ -631,8 +677,7 @@
 		} else if (p[0] === 'ended' || p[0] === 'error') {
 			s.started = false;
 			s.paused = true;
-			current = null;
-			lastWindow = '';
+			release();
 			if (object)
 				avState(el, p[0] === 'ended' ? 5 : 6);
 			else if (p[0] === 'ended') {
@@ -795,6 +840,14 @@
 			body = body.substr(0, most) + ' ...';
 		if (body)
 			out.push('Text:\n' + body);
+		/* and what the application shows in frames */
+		for (var f = 0; f < window.frames.length; f++) {
+			try {
+				if (window.frames[f].innerWidth && window.frames[f].innerHeight)
+					out.push(window.frames[f].__neutrinoScreen());
+			} catch (e) {
+			}
+		}
 		return out.join('\n');
 	};
 
@@ -803,6 +856,10 @@
 	new MutationObserver(function () {
 		if (current && !current.isConnected)
 			stopCurrent();
+		if (shared().player && shared().player.closed) {
+			release();
+			send('stop');
+		}
 	}).observe(document, { childList: true, subtree: true });
 
 	/* a keyboard's backspace deletes while text is typed and is the back
