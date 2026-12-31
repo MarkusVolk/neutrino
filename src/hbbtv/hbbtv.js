@@ -284,6 +284,8 @@
 			punchObject(el);
 		s.started = true;
 		s.paused = false;
+		if (s.ended)
+			s.time = 0;
 		s.ended = false;
 		s.readyState = 0;
 		shared().window = windowOf(el);
@@ -364,11 +366,13 @@
 				stopCurrent();
 			else
 				avState(this, 0);
+			state(this).time = 0;
 			return true;
 		},
 		seek: function (ms) {
 			var s = state(this);
 			s.time = Number(ms) / 1000;
+			s.ended = false;
 			if (this === current && s.started)
 				send('seek ' + Math.round(Number(ms)));
 			return true;
@@ -526,6 +530,7 @@
 		set: function (v) {
 			var s = state(this);
 			s.time = Number(v) || 0;
+			s.ended = false;
 			if (this === current && s.started) {
 				fire(this, 'seeking');
 				send('seek ' + Math.round(s.time * 1000));
@@ -677,11 +682,11 @@
 		} else if (p[0] === 'ended' || p[0] === 'error') {
 			s.started = false;
 			s.paused = true;
+			s.ended = p[0] === 'ended';
 			release();
 			if (object)
-				avState(el, p[0] === 'ended' ? 5 : 6);
-			else if (p[0] === 'ended') {
-				s.ended = true;
+				avState(el, s.ended ? 5 : 6);
+			else if (s.ended) {
 				fire(el, 'pause');
 				fire(el, 'ended');
 			} else
