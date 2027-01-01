@@ -2,7 +2,7 @@
  * Widevine: switched on here, off by default; the CDM's state, and
  * installing, updating or removing it with neutrino-widevine from libstb-hal
  *
- * Copyright (C) 2026 Markus Volk
+ * Copyright (C) 2026-2027 Markus Volk
  *
  * License: GPL-2.0-or-later
  */
